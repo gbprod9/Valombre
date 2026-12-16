@@ -43,7 +43,7 @@ const WorldMap = {
     prop('anvil', 34, 23); prop('fountain', 28, 22);
     this.npcs.push({ id: 'elder', name: 'Aldric l\'Ancien', tx: 28, ty: 27, color: '#d8d0c0' });
     this.npcs.push({ id: 'merchant', name: 'Mira la Marchande', tx: 35, ty: 27, color: '#3f9e7a' });
-    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#7a5fc0' });
+    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#4a6b44' });
     this.npcs.forEach(n => { n.x = (n.tx + .5) * TILE; n.y = (n.ty + .5) * TILE; this.solid[n.ty * W + n.tx] = 1; });
     // mur de la crypte + porte (emprise d'origine : x44-61, y35-47)
     for (let y = 35; y < 48; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }

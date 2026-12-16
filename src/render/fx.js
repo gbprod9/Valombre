@@ -8,6 +8,8 @@ const FX = {
       this.add({ x, y, z: 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, vz: rand(40, 190), g: 420, life: rand(.4, .9), color: pick(colors), size: rand(2, 4.5) }); }
   },
   ping(x, y) { this.add({ x, y, life: .5, ring: true, color: '#ffe9a6' }); },
+  dust(x, y) { this.add({ x: x + rand(-6, 6), y: y + rand(-2, 4), life: rand(.3, .6), color: '#cbb98f', size: rand(2, 3.5), vz: rand(8, 25), g: 60 }); },
+  heal(x, y) { for (let i = 0; i < 16; i++) this.add({ x: x + rand(-16, 16), y: y + rand(-8, 8), life: rand(.6, 1.1), color: pick(['#6dff8b', '#b9ffb0']), size: rand(2, 4), vz: rand(30, 70), g: -20 }); },
   trail(x, y, id) {
     const c = COSMETICS[id]; if (!c) return;
     this.add({ x: x + rand(-10, 10), y: y + rand(-6, 6), vz: rand(10, 45), life: rand(.7, 1.3), color: pick(c.colors), size: rand(2.5, 5.5) });

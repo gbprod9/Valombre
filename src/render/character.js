@@ -20,7 +20,7 @@ function drawAura(c, id, t, front) {
   c.globalAlpha = 1;
 }
 function drawCharacter(c, o) {
-  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1 } = o;
+  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1, hurt = 0, npc = null } = o;
   const skin = COSMETICS[cosmetics.skin]?.look;
   const L = skin || {
     body: ITEMS[gear.body]?.color || o.shirt || '#4a6fa5', trim: '#3b2f25',
@@ -56,8 +56,32 @@ function drawCharacter(c, o) {
   } else {
     c.fillStyle = '#5a3418'; c.beginPath(); c.arc(0, -53, 13.5, Math.PI * .95, Math.PI * 2.05); c.fill();
   }
+  if (npc === 'elder') { // barbe blanche + bâton à orbe
+    c.fillStyle = '#e8e8e8'; c.beginPath(); c.roundRect(-9, -43, 18, 17, 6); c.fill();
+    c.strokeStyle = '#6b4a2b'; c.lineWidth = 3; c.beginPath(); c.moveTo(-16, -8); c.lineTo(-16, -52); c.stroke();
+    c.fillStyle = '#b36bff'; c.beginPath(); c.arc(-16, -56, 4, 0, 7); c.fill();
+  } else if (npc === 'merchant') { // tablier + bourse
+    c.fillStyle = '#2f7a4f'; c.beginPath(); c.roundRect(-10, -30, 20, 18, 4); c.fill();
+    c.fillStyle = '#ffd257'; c.beginPath(); c.arc(0, -20, 4, 0, 7); c.fill();
+  } else if (npc === 'ranger') { // capuche + arc
+    c.fillStyle = '#3d5a3a'; c.beginPath(); c.arc(0, -52, 14.5, Math.PI, 0); c.fill();
+    c.fillStyle = '#3d5a3a'; c.beginPath(); c.moveTo(-14, -52); c.lineTo(-19, -37); c.lineTo(-9, -44); c.fill();
+    c.strokeStyle = '#7a5c33'; c.lineWidth = 2.5; c.beginPath(); c.arc(14, -30, 16, -1.2, 1.2); c.stroke();
+  }
+  // Yeux : blancs + pupilles qui regardent dans la direction de marche.
+  const px = dir * 1.6;
+  c.fillStyle = '#fff';
+  c.beginPath(); c.arc(2, -44, 3.1, 0, 7); c.arc(9, -44, 3.1, 0, 7); c.fill();
   c.fillStyle = L.eyes || '#221a14';
-  c.beginPath(); c.arc(2, -44, 2.1, 0, 7); c.arc(9, -44, 2.1, 0, 7); c.fill();
+  c.beginPath(); c.arc(2 + px, -44, 1.7, 0, 7); c.arc(9 + px, -44, 1.7, 0, 7); c.fill();
+  if (hurt > 0) { // coup reçu : flash rouge sur le visage + yeux en X
+    c.fillStyle = `rgba(255,42,26,${hurt * .5})`;
+    c.beginPath(); c.arc(0, -49, 14, 0, 7); c.fill();
+    c.strokeStyle = '#3d0500'; c.lineWidth = 2;
+    for (const ex of [2, 9]) {
+      c.beginPath(); c.moveTo(ex - 2.5, -46.5); c.lineTo(ex + 2.5, -41.5); c.moveTo(ex + 2.5, -46.5); c.lineTo(ex - 2.5, -41.5); c.stroke();
+    }
+  }
   c.save(); c.translate(13, -27); c.rotate(swing ? -1.6 + (1 - swing) * 2.9 : .35 + s * .25);
   if (L.weapon) {
     c.fillStyle = '#4a3222'; c.fillRect(-2, -10, 4, 14);

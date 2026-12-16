@@ -34,6 +34,10 @@ const Renderer = {
     this.t += dt;
     const k = 1 - Math.exp(-6 * dt);
     this.cam.x += (P.x - this.cam.x) * k; this.cam.y += (P.y - this.cam.y) * k;
+    // Caméra bornée à la carte : jamais de vide hors-carte à l'écran.
+    const hw = this.w / 2 / z, hh = this.h / 2 / (ISO_Y * z), mw = WorldMap.W * TILE, mh = WorldMap.H * TILE;
+    this.cam.x = mw > hw * 2 ? Math.min(Math.max(this.cam.x, hw), mw - hw) : mw / 2;
+    this.cam.y = mh > hh * 2 ? Math.min(Math.max(this.cam.y, hh), mh - hh) : mh / 2;
     c.fillStyle = '#1b2a1c'; c.fillRect(0, 0, w, h);
     const [x0, y0] = this.toW(0, 0), [x1, y1] = this.toW(w, h), th = TILE * ISO_Y * z, tw = TILE * z;
     for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(WorldMap.H - 1, Math.floor(y1 / TILE)); ty++)
@@ -42,6 +46,20 @@ const Renderer = {
         c.fillStyle = GROUND_COLORS[g]; c.fillRect(sx, sy, tw + 1, th + 1);
         const n = (tx * 7919 + ty * 104729) % 11;
         if (n < 4) { c.fillStyle = `rgba(${n % 2 ? '255,255,255' : '0,0,0'},.055)`; c.fillRect(sx, sy, tw + 1, th + 1); }
+        // Détail de sol déterministe (même graine que ci-dessus) : casse l'aspect plat.
+        if (n === 5 || n === 6) {
+          if (g === G.GRASS || g === G.FOREST) {
+            c.strokeStyle = 'rgba(20,60,20,.4)'; c.lineWidth = 1.5 * z; c.beginPath();
+            const bx = sx + (n === 5 ? 8 : tw - 12) * z, by = sy + th * .62;
+            c.moveTo(bx, by); c.lineTo(bx - 2 * z, by - 7 * z); c.moveTo(bx + 3 * z, by); c.lineTo(bx + 5 * z, by - 6 * z); c.stroke();
+          } else if (g === G.PATH) { c.fillStyle = 'rgba(90,70,40,.5)'; c.beginPath(); c.arc(sx + tw * .7, sy + th * .4, 2.5 * z, 0, 7); c.fill(); }
+          else if (g === G.STONE || g === G.CRYPT) {
+            c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.5 * z; c.beginPath();
+            c.moveTo(sx + 6 * z, sy + 6 * z); c.lineTo(sx + 16 * z, sy + 12 * z); c.lineTo(sx + 12 * z, sy + 20 * z); c.stroke();
+          } else if (g === G.DARKFOREST) { c.fillStyle = 'rgba(179,107,255,.5)'; c.beginPath(); c.arc(sx + tw * .3, sy + th * .7, 2 * z, 0, 7); c.fill(); }
+          else if (g === G.DEEPSTONE) { c.fillStyle = `rgba(255,255,255,${.35 + .25 * Math.sin(this.t * 2 + tx * 3 + ty)})`; c.beginPath(); c.arc(sx + tw * .6, sy + th * .5, 2 * z, 0, 7); c.fill(); }
+          else if (g === G.DIRT) { c.fillStyle = 'rgba(60,45,20,.4)'; c.beginPath(); c.ellipse(sx + tw * .5, sy + th * .6, 5 * z, 3 * z, 0, 0, 7); c.fill(); }
+        }
         if (g === G.WATER) { c.fillStyle = 'rgba(200,240,255,.22)'; c.fillRect(sx + (8 + Math.sin(this.t * 1.5 + tx + ty) * 6) * z, sy + 12 * z, 16 * z, 2.5 * z); }
       }
     const list = [], vis = o => o.x > x0 - 180 && o.x < x1 + 180 && o.y > y0 - 80 && o.y < y1 + 260;
@@ -54,12 +72,17 @@ const Renderer = {
     for (const ch of chars) {
       const a = ch.ref, pet = this.updatePet(ch, dt);
       if (ch.cos.trail && a.moving && Math.random() < dt * 28) FX.trail(a.x, a.y, ch.cos.trail);
+      if (ch.me && a.moving && Math.random() < dt * 5) FX.dust(a.x, a.y + 4);
       if (pet) list.push({ y: pet.y, f: () => this.at(pet.x, pet.y, () => drawPet(c, ch.cos.pet, this.t, pet.dir, pet.moving)) });
       if (vis(a)) list.push({ y: a.y, f: () => this.character(ch) });
     }
     if (!WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     FX.draw(c, (x, y) => this.toS(x, y), z);
+    // Vignette rouge : coup reçu (flash) ou PV faibles (pulsation).
+    const hpPct = Game.state.hp / Game.maxHp();
+    const hurtA = Math.max(Game.hurtFlash > 0 ? Game.hurtFlash / .4 * .5 : 0, hpPct < .3 ? .13 + .07 * Math.sin(this.t * 6) : 0);
+    if (hurtA > 0) { c.strokeStyle = `rgba(255,40,25,${hurtA})`; c.lineWidth = 22; c.strokeRect(11, 11, w - 22, h - 22); }
     this.target();
     this.minimap();
   },
@@ -75,7 +98,7 @@ const Renderer = {
   character(ch) {
     const a = ch.ref, c = this.c;
     this.at(a.x, a.y, () => {
-      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir });
+      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir, hurt: ch.me ? Game.hurtFlash : 0 });
       this.label(ch.name, -88, ch.me ? '#ffe9a6' : '#d5e4ff');
       if (ch.me && Game.state.hp < Game.maxHp()) this.bar(-84, Game.state.hp / Game.maxHp(), 40, '#55d66b');
       if (a.say) {
@@ -87,7 +110,7 @@ const Renderer = {
   },
   npc(n) {
     this.at(n.x, n.y, () => {
-      drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1 });
+      drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1, npc: n.id });
       this.label(n.name, -76, '#ffd257');
       this.label(n.id === 'elder' ? '!' : n.id === 'merchant' ? '$' : '?', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
     });

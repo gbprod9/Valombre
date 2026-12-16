@@ -6,6 +6,12 @@
   if (!Game.hadSave) setTimeout(() => Bus.emit('toast', 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.'), 700);
   const cv = $('#game');
   Renderer.init(cv);
+  // iOS : aucun texte sélectionnable (sélection bleue + menu Copier/Traduire),
+  // pas de menu contextuel au toucher prolongé, pas de zoom double-tap.
+  addEventListener('selectstart', e => e.preventDefault());
+  addEventListener('contextmenu', e => { if (e.target.closest('#app')) e.preventDefault(); });
+  addEventListener('gesturestart', e => e.preventDefault());
+  addEventListener('dblclick', e => { if (e.target.closest('#app')) e.preventDefault(); });
   cv.addEventListener('pointerdown', e => {
     if (UI.open) return UI.show(null);
     const r = cv.getBoundingClientRect();

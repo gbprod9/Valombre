@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Valombre</title>
 <meta name="claude:search" content="Valombre est un prototype de jeu RPG 2D en français, inspiré de RuneScape, jouable au clic, au clavier ou au toucher. On coupe du bois, on mine, on forge, on combat des monstres et on essaie une boutique cosmétique simulée avec gemmes, skins, auras et familiers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@700&display=swap">
@@ -10,10 +10,12 @@
 /* HUD plein écran, un seul thème sombre "taverne" assumé */
 :root{color-scheme:dark;--bg:#16120d;--panel:#211b13f2;--line:#4b3d27;--ink:#f3ead7;--dim:#b7a98c;--gold:#e9b949;--gem:#b36bff;
   --display:'Cinzel',Georgia,serif;--body:'Alegreya Sans',system-ui,sans-serif}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font:15px/1.35 var(--body)}
-#app{position:relative;width:100%;height:100%;min-height:420px;overflow:hidden}
+#app{position:relative;width:100%;height:100%;min-height:420px;overflow:hidden;touch-action:manipulation}
+#panel-body{touch-action:pan-y}
+button{touch-action:manipulation}
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 #stats{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left));display:grid;gap:6px;width:min(190px,48%);pointer-events:none}
 #hp{position:relative;height:22px;background:#000a;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -369,7 +371,7 @@ const WorldMap = {
     prop('anvil', 34, 23); prop('fountain', 28, 22);
     this.npcs.push({ id: 'elder', name: 'Aldric l\'Ancien', tx: 28, ty: 27, color: '#d8d0c0' });
     this.npcs.push({ id: 'merchant', name: 'Mira la Marchande', tx: 35, ty: 27, color: '#3f9e7a' });
-    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#7a5fc0' });
+    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#4a6b44' });
     this.npcs.forEach(n => { n.x = (n.tx + .5) * TILE; n.y = (n.ty + .5) * TILE; this.solid[n.ty * W + n.tx] = 1; });
     // mur de la crypte + porte (emprise d'origine : x44-61, y35-47)
     for (let y = 35; y < 48; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
@@ -721,6 +723,7 @@ const Game = {
     if (this.state.hp >= this.maxHp()) return Bus.emit('toast', 'Tes PV sont déjà au maximum');
     this.take(id);
     this.state.hp = Math.min(this.maxHp(), this.state.hp + ITEMS[id].heal);
+    FX.heal(this.player.x, this.player.y - 30);
     FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} PV`, '#6dff8b');
   },
   craft(r) {
@@ -743,8 +746,10 @@ const Game = {
     if (this.state.gold < 30) return Bus.emit('toast', 'Il te faut 30 or');
     this.state.gold -= 30; this.give('potion'); this.persist();
   },
-  // Clic / tap dans le monde
+  // Clic / tap dans le monde (coordonnées bornées à la carte).
   interactAt(wx, wy) {
+    wx = Math.min(Math.max(wx, TILE), (WorldMap.W - 1) * TILE);
+    wy = Math.min(Math.max(wy, TILE), (WorldMap.H - 1) * TILE);
     const hit = (o, rx, up, down) => Math.abs(wx - o.x) < rx && wy > o.y - up && wy < o.y + down;
     let t = this.mobs.find(m => m.alive && hit(m, 28 * m.def.size, 65 * m.def.size, 22));
     if (!t) t = WorldMap.npcs.find(n => hit(n, 26, 75, 22));
@@ -756,6 +761,7 @@ const Game = {
   },
   update(dt) {
     const p = this.player, k = this.keys;
+    this.hurtFlash = Math.max(0, (this.hurtFlash || 0) - dt);
     p.animate(dt);
     let dx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
     let dy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
@@ -793,6 +799,8 @@ const Game = {
     if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }
     a.time += dt * (1 + (lv - 1) * .025);
     if (p.swing <= 0) { p.swing = 1; FX.burst(t.x, t.y - 30, [def.color], 5); }
+    a.chip = (a.chip || 0) + dt; // copeaux / éclats continus pendant la récolte
+    if (a.chip > .35) { a.chip = 0; FX.burst(t.x, t.y - 30, [def.color], 4, 60); }
     if (a.time >= def.time) {
       a.time = 0; this.give(def.item); this.addXp(def.skill, def.xp);
       FX.text(p.x, p.y - 100, `+1 ${ITEMS[def.item].name}`, '#fff');
@@ -824,6 +832,7 @@ const Game = {
   hurtPlayer(m) {
     const dmg = Math.max(1, Math.round(m.def.atk * rand(.8, 1.2) - this.def()));
     const s = this.state, p = this.player; s.hp -= dmg;
+    this.hurtFlash = .4; // vignette rouge + visage rougi (Renderer)
     FX.text(p.x, p.y - 65, `-${dmg}`, '#ff5d5d');
     if (s.hp < this.maxHp() * .3 && !this._lowHp) {
       this._lowHp = true;
@@ -861,7 +870,7 @@ function drawAura(c, id, t, front) {
   c.globalAlpha = 1;
 }
 function drawCharacter(c, o) {
-  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1 } = o;
+  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1, hurt = 0, npc = null } = o;
   const skin = COSMETICS[cosmetics.skin]?.look;
   const L = skin || {
     body: ITEMS[gear.body]?.color || o.shirt || '#4a6fa5', trim: '#3b2f25',
@@ -897,8 +906,32 @@ function drawCharacter(c, o) {
   } else {
     c.fillStyle = '#5a3418'; c.beginPath(); c.arc(0, -53, 13.5, Math.PI * .95, Math.PI * 2.05); c.fill();
   }
+  if (npc === 'elder') { // barbe blanche + bâton à orbe
+    c.fillStyle = '#e8e8e8'; c.beginPath(); c.roundRect(-9, -43, 18, 17, 6); c.fill();
+    c.strokeStyle = '#6b4a2b'; c.lineWidth = 3; c.beginPath(); c.moveTo(-16, -8); c.lineTo(-16, -52); c.stroke();
+    c.fillStyle = '#b36bff'; c.beginPath(); c.arc(-16, -56, 4, 0, 7); c.fill();
+  } else if (npc === 'merchant') { // tablier + bourse
+    c.fillStyle = '#2f7a4f'; c.beginPath(); c.roundRect(-10, -30, 20, 18, 4); c.fill();
+    c.fillStyle = '#ffd257'; c.beginPath(); c.arc(0, -20, 4, 0, 7); c.fill();
+  } else if (npc === 'ranger') { // capuche + arc
+    c.fillStyle = '#3d5a3a'; c.beginPath(); c.arc(0, -52, 14.5, Math.PI, 0); c.fill();
+    c.fillStyle = '#3d5a3a'; c.beginPath(); c.moveTo(-14, -52); c.lineTo(-19, -37); c.lineTo(-9, -44); c.fill();
+    c.strokeStyle = '#7a5c33'; c.lineWidth = 2.5; c.beginPath(); c.arc(14, -30, 16, -1.2, 1.2); c.stroke();
+  }
+  // Yeux : blancs + pupilles qui regardent dans la direction de marche.
+  const px = dir * 1.6;
+  c.fillStyle = '#fff';
+  c.beginPath(); c.arc(2, -44, 3.1, 0, 7); c.arc(9, -44, 3.1, 0, 7); c.fill();
   c.fillStyle = L.eyes || '#221a14';
-  c.beginPath(); c.arc(2, -44, 2.1, 0, 7); c.arc(9, -44, 2.1, 0, 7); c.fill();
+  c.beginPath(); c.arc(2 + px, -44, 1.7, 0, 7); c.arc(9 + px, -44, 1.7, 0, 7); c.fill();
+  if (hurt > 0) { // coup reçu : flash rouge sur le visage + yeux en X
+    c.fillStyle = `rgba(255,42,26,${hurt * .5})`;
+    c.beginPath(); c.arc(0, -49, 14, 0, 7); c.fill();
+    c.strokeStyle = '#3d0500'; c.lineWidth = 2;
+    for (const ex of [2, 9]) {
+      c.beginPath(); c.moveTo(ex - 2.5, -46.5); c.lineTo(ex + 2.5, -41.5); c.moveTo(ex + 2.5, -46.5); c.lineTo(ex - 2.5, -41.5); c.stroke();
+    }
+  }
   c.save(); c.translate(13, -27); c.rotate(swing ? -1.6 + (1 - swing) * 2.9 : .35 + s * .25);
   if (L.weapon) {
     c.fillStyle = '#4a3222'; c.fillRect(-2, -10, 4, 14);
@@ -953,6 +986,8 @@ const FX = {
       this.add({ x, y, z: 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, vz: rand(40, 190), g: 420, life: rand(.4, .9), color: pick(colors), size: rand(2, 4.5) }); }
   },
   ping(x, y) { this.add({ x, y, life: .5, ring: true, color: '#ffe9a6' }); },
+  dust(x, y) { this.add({ x: x + rand(-6, 6), y: y + rand(-2, 4), life: rand(.3, .6), color: '#cbb98f', size: rand(2, 3.5), vz: rand(8, 25), g: 60 }); },
+  heal(x, y) { for (let i = 0; i < 16; i++) this.add({ x: x + rand(-16, 16), y: y + rand(-8, 8), life: rand(.6, 1.1), color: pick(['#6dff8b', '#b9ffb0']), size: rand(2, 4), vz: rand(30, 70), g: -20 }); },
   trail(x, y, id) {
     const c = COSMETICS[id]; if (!c) return;
     this.add({ x: x + rand(-10, 10), y: y + rand(-6, 6), vz: rand(10, 45), life: rand(.7, 1.3), color: pick(c.colors), size: rand(2.5, 5.5) });
@@ -1035,6 +1070,10 @@ const Renderer = {
     this.t += dt;
     const k = 1 - Math.exp(-6 * dt);
     this.cam.x += (P.x - this.cam.x) * k; this.cam.y += (P.y - this.cam.y) * k;
+    // Caméra bornée à la carte : jamais de vide hors-carte à l'écran.
+    const hw = this.w / 2 / z, hh = this.h / 2 / (ISO_Y * z), mw = WorldMap.W * TILE, mh = WorldMap.H * TILE;
+    this.cam.x = mw > hw * 2 ? Math.min(Math.max(this.cam.x, hw), mw - hw) : mw / 2;
+    this.cam.y = mh > hh * 2 ? Math.min(Math.max(this.cam.y, hh), mh - hh) : mh / 2;
     c.fillStyle = '#1b2a1c'; c.fillRect(0, 0, w, h);
     const [x0, y0] = this.toW(0, 0), [x1, y1] = this.toW(w, h), th = TILE * ISO_Y * z, tw = TILE * z;
     for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(WorldMap.H - 1, Math.floor(y1 / TILE)); ty++)
@@ -1043,6 +1082,20 @@ const Renderer = {
         c.fillStyle = GROUND_COLORS[g]; c.fillRect(sx, sy, tw + 1, th + 1);
         const n = (tx * 7919 + ty * 104729) % 11;
         if (n < 4) { c.fillStyle = `rgba(${n % 2 ? '255,255,255' : '0,0,0'},.055)`; c.fillRect(sx, sy, tw + 1, th + 1); }
+        // Détail de sol déterministe (même graine que ci-dessus) : casse l'aspect plat.
+        if (n === 5 || n === 6) {
+          if (g === G.GRASS || g === G.FOREST) {
+            c.strokeStyle = 'rgba(20,60,20,.4)'; c.lineWidth = 1.5 * z; c.beginPath();
+            const bx = sx + (n === 5 ? 8 : tw - 12) * z, by = sy + th * .62;
+            c.moveTo(bx, by); c.lineTo(bx - 2 * z, by - 7 * z); c.moveTo(bx + 3 * z, by); c.lineTo(bx + 5 * z, by - 6 * z); c.stroke();
+          } else if (g === G.PATH) { c.fillStyle = 'rgba(90,70,40,.5)'; c.beginPath(); c.arc(sx + tw * .7, sy + th * .4, 2.5 * z, 0, 7); c.fill(); }
+          else if (g === G.STONE || g === G.CRYPT) {
+            c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1.5 * z; c.beginPath();
+            c.moveTo(sx + 6 * z, sy + 6 * z); c.lineTo(sx + 16 * z, sy + 12 * z); c.lineTo(sx + 12 * z, sy + 20 * z); c.stroke();
+          } else if (g === G.DARKFOREST) { c.fillStyle = 'rgba(179,107,255,.5)'; c.beginPath(); c.arc(sx + tw * .3, sy + th * .7, 2 * z, 0, 7); c.fill(); }
+          else if (g === G.DEEPSTONE) { c.fillStyle = `rgba(255,255,255,${.35 + .25 * Math.sin(this.t * 2 + tx * 3 + ty)})`; c.beginPath(); c.arc(sx + tw * .6, sy + th * .5, 2 * z, 0, 7); c.fill(); }
+          else if (g === G.DIRT) { c.fillStyle = 'rgba(60,45,20,.4)'; c.beginPath(); c.ellipse(sx + tw * .5, sy + th * .6, 5 * z, 3 * z, 0, 0, 7); c.fill(); }
+        }
         if (g === G.WATER) { c.fillStyle = 'rgba(200,240,255,.22)'; c.fillRect(sx + (8 + Math.sin(this.t * 1.5 + tx + ty) * 6) * z, sy + 12 * z, 16 * z, 2.5 * z); }
       }
     const list = [], vis = o => o.x > x0 - 180 && o.x < x1 + 180 && o.y > y0 - 80 && o.y < y1 + 260;
@@ -1055,12 +1108,17 @@ const Renderer = {
     for (const ch of chars) {
       const a = ch.ref, pet = this.updatePet(ch, dt);
       if (ch.cos.trail && a.moving && Math.random() < dt * 28) FX.trail(a.x, a.y, ch.cos.trail);
+      if (ch.me && a.moving && Math.random() < dt * 5) FX.dust(a.x, a.y + 4);
       if (pet) list.push({ y: pet.y, f: () => this.at(pet.x, pet.y, () => drawPet(c, ch.cos.pet, this.t, pet.dir, pet.moving)) });
       if (vis(a)) list.push({ y: a.y, f: () => this.character(ch) });
     }
     if (!WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     FX.draw(c, (x, y) => this.toS(x, y), z);
+    // Vignette rouge : coup reçu (flash) ou PV faibles (pulsation).
+    const hpPct = Game.state.hp / Game.maxHp();
+    const hurtA = Math.max(Game.hurtFlash > 0 ? Game.hurtFlash / .4 * .5 : 0, hpPct < .3 ? .13 + .07 * Math.sin(this.t * 6) : 0);
+    if (hurtA > 0) { c.strokeStyle = `rgba(255,40,25,${hurtA})`; c.lineWidth = 22; c.strokeRect(11, 11, w - 22, h - 22); }
     this.target();
     this.minimap();
   },
@@ -1076,7 +1134,7 @@ const Renderer = {
   character(ch) {
     const a = ch.ref, c = this.c;
     this.at(a.x, a.y, () => {
-      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir });
+      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir, hurt: ch.me ? Game.hurtFlash : 0 });
       this.label(ch.name, -88, ch.me ? '#ffe9a6' : '#d5e4ff');
       if (ch.me && Game.state.hp < Game.maxHp()) this.bar(-84, Game.state.hp / Game.maxHp(), 40, '#55d66b');
       if (a.say) {
@@ -1088,7 +1146,7 @@ const Renderer = {
   },
   npc(n) {
     this.at(n.x, n.y, () => {
-      drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1 });
+      drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1, npc: n.id });
       this.label(n.name, -76, '#ffd257');
       this.label(n.id === 'elder' ? '!' : n.id === 'merchant' ? '$' : '?', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
     });
@@ -1470,6 +1528,12 @@ const UI = {
   if (!Game.hadSave) setTimeout(() => Bus.emit('toast', 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.'), 700);
   const cv = $('#game');
   Renderer.init(cv);
+  // iOS : aucun texte sélectionnable (sélection bleue + menu Copier/Traduire),
+  // pas de menu contextuel au toucher prolongé, pas de zoom double-tap.
+  addEventListener('selectstart', e => e.preventDefault());
+  addEventListener('contextmenu', e => { if (e.target.closest('#app')) e.preventDefault(); });
+  addEventListener('gesturestart', e => e.preventDefault());
+  addEventListener('dblclick', e => { if (e.target.closest('#app')) e.preventDefault(); });
   cv.addEventListener('pointerdown', e => {
     if (UI.open) return UI.show(null);
     const r = cv.getBoundingClientRect();

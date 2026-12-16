@@ -17,9 +17,10 @@
 - **Monde vivant :** 10 joueurs simulés (bots) qui farment, combattent et discutent
 - **Deux nouvelles zones :** la **Forêt Sombre** (à l'est — bois sombre, loups d'ombre, tréants) et les **Mines Profondes** (au sud — obsidienne, golems, chauves-souris géantes, mini-boss Spectre). Parle à **Sylvain le Rôdeur** pour t'y retrouver.
 - **Équipement d'obsidienne :** lame, armure et heaume forgés à partir des nouvelles ressources, plus l'élixir sombre
-- **Boutique cosmétique :** skins, auras, traînées, effets de level-up et de critiques, familiers, packs thématiques — en gemmes
+- **Boutique cosmétique :** skins, auras, traînées, effets de level-up et de critiques, familiers, packs thématiques — en gemmes. Tout ce qui s'achète est visible en jeu : le skin change le personnage, l'aura l'entoure, la traînée laisse des particules derrière lui, le familier le suit.
 - **Bonus quotidien :** +150 gemmes une fois par jour
 - **Sauvegarde automatique** en localStorage (progression conservée dans le navigateur)
+- **Tactile (v3) :** aucun texte sélectionnable, pas de menu contextuel ni de zoom au double-tap sur mobile ; la caméra reste bornée à la carte
 
 ## Contrôles
 

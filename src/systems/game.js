@@ -140,6 +140,7 @@ const Game = {
     if (this.state.hp >= this.maxHp()) return Bus.emit('toast', 'Tes PV sont déjà au maximum');
     this.take(id);
     this.state.hp = Math.min(this.maxHp(), this.state.hp + ITEMS[id].heal);
+    FX.heal(this.player.x, this.player.y - 30);
     FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} PV`, '#6dff8b');
   },
   craft(r) {
@@ -162,8 +163,10 @@ const Game = {
     if (this.state.gold < 30) return Bus.emit('toast', 'Il te faut 30 or');
     this.state.gold -= 30; this.give('potion'); this.persist();
   },
-  // Clic / tap dans le monde
+  // Clic / tap dans le monde (coordonnées bornées à la carte).
   interactAt(wx, wy) {
+    wx = Math.min(Math.max(wx, TILE), (WorldMap.W - 1) * TILE);
+    wy = Math.min(Math.max(wy, TILE), (WorldMap.H - 1) * TILE);
     const hit = (o, rx, up, down) => Math.abs(wx - o.x) < rx && wy > o.y - up && wy < o.y + down;
     let t = this.mobs.find(m => m.alive && hit(m, 28 * m.def.size, 65 * m.def.size, 22));
     if (!t) t = WorldMap.npcs.find(n => hit(n, 26, 75, 22));
@@ -175,6 +178,7 @@ const Game = {
   },
   update(dt) {
     const p = this.player, k = this.keys;
+    this.hurtFlash = Math.max(0, (this.hurtFlash || 0) - dt);
     p.animate(dt);
     let dx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
     let dy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
@@ -212,6 +216,8 @@ const Game = {
     if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }
     a.time += dt * (1 + (lv - 1) * .025);
     if (p.swing <= 0) { p.swing = 1; FX.burst(t.x, t.y - 30, [def.color], 5); }
+    a.chip = (a.chip || 0) + dt; // copeaux / éclats continus pendant la récolte
+    if (a.chip > .35) { a.chip = 0; FX.burst(t.x, t.y - 30, [def.color], 4, 60); }
     if (a.time >= def.time) {
       a.time = 0; this.give(def.item); this.addXp(def.skill, def.xp);
       FX.text(p.x, p.y - 100, `+1 ${ITEMS[def.item].name}`, '#fff');
@@ -243,6 +249,7 @@ const Game = {
   hurtPlayer(m) {
     const dmg = Math.max(1, Math.round(m.def.atk * rand(.8, 1.2) - this.def()));
     const s = this.state, p = this.player; s.hp -= dmg;
+    this.hurtFlash = .4; // vignette rouge + visage rougi (Renderer)
     FX.text(p.x, p.y - 65, `-${dmg}`, '#ff5d5d');
     if (s.hp < this.maxHp() * .3 && !this._lowHp) {
       this._lowHp = true;
