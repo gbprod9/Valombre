@@ -139,17 +139,25 @@ const ITEMS = {
   fur:     { name: 'Fourrure', type: 'res', color: '#b8a58f', sell: 14 },
   bone:    { name: 'Os', type: 'res', color: '#e8e2cf', sell: 30 },
   scale:   { name: 'Écaille de dragon', type: 'res', color: '#e0453a', sell: 250 },
+  darkwood:{ name: 'Bois sombre', type: 'res', color: '#5a3d7a', sell: 45 },
+  obsidian:{ name: 'Obsidienne', type: 'res', color: '#2b2b3a', sell: 60 },
+  essence: { name: 'Essence d\'ombre', type: 'res', color: '#b36bff', sell: 50 },
+  spectral:{ name: 'Coeur spectral', type: 'res', color: '#e4c6ff', sell: 800 },
   potion:  { name: 'Potion', type: 'use', color: '#ff5d73', heal: 45, sell: 10 },
   elixir:  { name: 'Élixir', type: 'use', color: '#ffb02e', heal: 140, sell: 40 },
+  darkelixir: { name: 'Élixir sombre', type: 'use', color: '#b36bff', heal: 200, sell: 90 },
   sword1:  { name: 'Épée de cuivre', type: 'equip', slot: 'weapon', atk: 7, color: '#d9793a', sell: 30 },
   sword2:  { name: 'Épée de fer', type: 'equip', slot: 'weapon', atk: 15, color: '#c9d2da', sell: 110 },
   sword3:  { name: 'Lame de mithril', type: 'equip', slot: 'weapon', atk: 28, color: '#4fd1c5', sell: 400 },
+  sword4:  { name: 'Lame d\'obsidienne', type: 'equip', slot: 'weapon', atk: 42, color: '#3a3a55', sell: 900 },
   armor1:  { name: 'Plastron de cuivre', type: 'equip', slot: 'body', def: 3, color: '#c46f36', sell: 40 },
   armor2:  { name: 'Armure de fer', type: 'equip', slot: 'body', def: 7, color: '#97a3ad', sell: 150 },
   armor3:  { name: 'Armure de mithril', type: 'equip', slot: 'body', def: 13, color: '#3ba99f', sell: 500 },
+  armor4:  { name: 'Armure d\'obsidienne', type: 'equip', slot: 'body', def: 18, color: '#2f2f42', sell: 1100 },
   helm1:   { name: 'Casque de cuivre', type: 'equip', slot: 'head', def: 2, color: '#d9793a', sell: 25 },
   helm2:   { name: 'Heaume de fer', type: 'equip', slot: 'head', def: 4, color: '#aab4bd', sell: 100 },
   helm3:   { name: 'Heaume de mithril', type: 'equip', slot: 'head', def: 8, color: '#4fd1c5', sell: 350 },
+  helm4:   { name: 'Heaume d\'obsidienne', type: 'equip', slot: 'head', def: 11, color: '#3a3a55', sell: 750 },
 };
 
 const RECIPES = [
@@ -164,21 +172,32 @@ const RECIPES = [
   { out: 'sword3', lvl: 10, xp: 800, in: { mithril: 7, magic: 4 } },
   { out: 'helm3',  lvl: 11, xp: 800, in: { mithril: 8, bone: 3 } },
   { out: 'armor3', lvl: 12, xp: 1200, in: { mithril: 14, bone: 6 } },
+  { out: 'darkelixir', lvl: 11, xp: 300, in: { essence: 3, gel: 2 } },
+  { out: 'sword4', lvl: 12, xp: 1600, in: { obsidian: 8, darkwood: 5 } },
+  { out: 'helm4',  lvl: 12, xp: 1400, in: { obsidian: 8, bone: 4 } },
+  { out: 'armor4', lvl: 13, xp: 2000, in: { obsidian: 12, darkwood: 6 } },
 ];
 
 const NODES = {
   tree:    { name: 'Arbre', skill: 'wood', lvl: 1, xp: 25, item: 'wood', time: 1.5, respawn: 7, kind: 'tree', color: '#3f8f3a' },
   oak:     { name: 'Chêne', skill: 'wood', lvl: 5, xp: 60, item: 'oak', time: 2.0, respawn: 11, kind: 'tree', color: '#a3a832' },
   magic:   { name: 'Arbre magique', skill: 'wood', lvl: 10, xp: 140, item: 'magic', time: 2.6, respawn: 16, kind: 'tree', color: '#7b5fe0' },
+  darkwood:{ name: 'Arbre sombre', skill: 'wood', lvl: 12, xp: 220, item: 'darkwood', time: 3.0, respawn: 18, kind: 'tree', color: '#5a3d7a' },
   copper:  { name: 'Filon de cuivre', skill: 'mining', lvl: 1, xp: 28, item: 'copper', time: 1.6, respawn: 7, kind: 'rock', color: '#d9793a' },
   iron:    { name: 'Filon de fer', skill: 'mining', lvl: 5, xp: 70, item: 'iron', time: 2.1, respawn: 11, kind: 'rock', color: '#dfe7ee' },
   mithril: { name: 'Filon de mithril', skill: 'mining', lvl: 10, xp: 160, item: 'mithril', time: 2.7, respawn: 16, kind: 'rock', color: '#4fd1c5' },
+  obsidian:{ name: 'Filon d\'obsidienne', skill: 'mining', lvl: 13, xp: 260, item: 'obsidian', time: 3.2, respawn: 18, kind: 'rock', color: '#2b2b3a' },
 };
 
 const MOBS = {
   slime:    { name: 'Gluant', lvl: 1, hp: 28, atk: 4, xp: 32, gold: [3, 9], respawn: 6, size: 1, drops: [['gel', .85], ['potion', .15]] },
   wolf:     { name: 'Loup', lvl: 5, hp: 95, atk: 12, xp: 95, gold: [12, 28], respawn: 9, size: 1.1, drops: [['fur', .8], ['potion', .25]] },
   skeleton: { name: 'Squelette', lvl: 10, hp: 240, atk: 25, xp: 260, gold: [40, 85], respawn: 12, size: 1.1, drops: [['bone', .8], ['elixir', .15]] },
+  bat:      { name: 'Chauve-souris géante', lvl: 12, hp: 300, atk: 28, xp: 340, gold: [50, 110], respawn: 10, size: .9, drops: [['fur', .6], ['potion', .3]] },
+  shadow:   { name: 'Loup d\'ombre', lvl: 13, hp: 380, atk: 30, xp: 420, gold: [60, 130], respawn: 11, size: 1.1, drops: [['essence', .7], ['elixir', .15]] },
+  treant:   { name: 'Tréant sombre', lvl: 15, hp: 520, atk: 34, xp: 560, gold: [90, 180], respawn: 13, size: 1.4, drops: [['darkwood', .9], ['essence', .4]] },
+  golem:    { name: 'Golem de pierre', lvl: 16, hp: 700, atk: 38, xp: 700, gold: [120, 220], respawn: 14, size: 1.4, drops: [['obsidian', .8], ['iron', .5]] },
+  wraith:   { name: 'Spectre des Profondeurs', lvl: 20, hp: 2400, atk: 52, xp: 5000, gold: [1500, 2500], respawn: 90, size: 1.8, boss: true, drops: [['spectral', 1], ['elixir', 2]] },
   dragon:   { name: 'Ignarok', lvl: 18, hp: 1600, atk: 44, xp: 3000, gold: [800, 1400], respawn: 60, size: 2.3, boss: true, drops: [['scale', 1], ['elixir', 1]] },
 };
 
@@ -191,6 +210,12 @@ const QUESTS = [
   { text: 'Vaincs 6 loups', ev: 'kill:wolf', n: 6, gold: 400, target: 'wolf' },
   { text: 'Atteins Combat 10 pour ouvrir la Crypte', ev: 'level:combat', n: 10, gold: 700, target: 'gate' },
   { text: 'Abats Ignarok, le dragon de la Crypte', ev: 'kill:dragon', n: 1, gold: 5000, target: 'dragon' },
+  { text: 'Coupe 5 bois sombres dans la Forêt Sombre (à l\'est)', ev: 'get:darkwood', n: 5, gold: 600, target: 'darkwood' },
+  { text: 'Mine 5 obsidiennes dans les Mines Profondes (au sud)', ev: 'get:obsidian', n: 5, gold: 800, target: 'obsidian' },
+  { text: 'Forge une Lame d\'obsidienne à l\'enclume', ev: 'craft:sword4', n: 1, gold: 1200, target: 'anvil' },
+  { text: 'Vaincs 8 tréants sombres dans la Forêt Sombre', ev: 'kill:treant', n: 8, gold: 1500, target: 'treant' },
+  { text: 'Vaincs 6 golems de pierre dans les Mines Profondes', ev: 'kill:golem', n: 6, gold: 2000, target: 'golem' },
+  { text: 'Abats le Spectre des Profondeurs, gardien des Mines', ev: 'kill:wraith', n: 1, gold: 8000, target: 'wraith' },
 ];
 
 // ---------- Cosmétiques (aucune stat : jamais pay-to-win) ----------
@@ -300,16 +325,18 @@ const Shop = {
 </script>
 <script>
 // Carte en tuiles + collisions + pathfinding A*.
-const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6 };
-const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f'];
+const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6, DARKFOREST: 7, DEEPSTONE: 8 };
+const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f', '#22391e', '#5c5346'];
 const WorldMap = {
-  W: 64, H: 50, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
+  W: 80, H: 58, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
   zones: [
     { name: 'Village de Valombre', x: 20, y: 17, w: 20, h: 14 },
     { name: 'Forêt des Murmures', x: 3, y: 2, w: 58, h: 14 },
     { name: 'Mine de Roc-Gris', x: 43, y: 16, w: 19, h: 17 },
     { name: 'Landes sauvages', x: 3, y: 33, w: 39, h: 15 },
     { name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
+    { name: 'Forêt Sombre', x: 64, y: 1, w: 16, h: 25 },
+    { name: 'Mines Profondes', x: 2, y: 50, w: 78, h: 8 },
   ],
   zoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); },
   build() {
@@ -323,7 +350,10 @@ const WorldMap = {
     fill(43, 16, 19, 17, G.STONE);
     fill(2, 33, 41, 16, G.DIRT);
     fill(45, 36, 17, 12, G.CRYPT);
-    fill(30, 6, 2, 36, G.PATH); fill(12, 24, 42, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
+    fill(64, 1, 16, 25, G.DARKFOREST);
+    fill(2, 50, 78, 8, G.DEEPSTONE);
+    fill(30, 6, 2, 52, G.PATH); fill(12, 24, 68, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
+    fill(71, 6, 2, 19, G.PATH); fill(30, 53, 48, 2, G.PATH);
     fill(26, 21, 10, 8, G.PATH);
     for (let y = 19; y < 32; y++) for (let x = 3; x < 17; x++)
       if (((x - 10) / 6) ** 2 + ((y - 25) / 4.5) ** 2 < 1 && this.tiles[y * W + x] !== G.PATH) { this.tiles[y * W + x] = G.WATER; this.solid[y * W + x] = 1; }
@@ -339,10 +369,11 @@ const WorldMap = {
     prop('anvil', 34, 23); prop('fountain', 28, 22);
     this.npcs.push({ id: 'elder', name: 'Aldric l\'Ancien', tx: 28, ty: 27, color: '#d8d0c0' });
     this.npcs.push({ id: 'merchant', name: 'Mira la Marchande', tx: 35, ty: 27, color: '#3f9e7a' });
+    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#7a5fc0' });
     this.npcs.forEach(n => { n.x = (n.tx + .5) * TILE; n.y = (n.ty + .5) * TILE; this.solid[n.ty * W + n.tx] = 1; });
-    // mur de la crypte + porte
-    for (let y = 35; y < H; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
-    for (let x = 44; x < W - 1; x++) prop('wall', x, 35);
+    // mur de la crypte + porte (emprise d'origine : x44-61, y35-47)
+    for (let y = 35; y < 48; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
+    for (let x = 44; x < 62; x++) prop('wall', x, 35);
     this.gate = { x: 44 * TILE + 20, y: 42 * TILE, open: false };
     this.setGate(false);
     const scatterNodes = (type, n, x0, y0, w, h) => {
@@ -372,6 +403,15 @@ const WorldMap = {
       if (this.solid[ty * W + tx] || t === G.PATH) continue;
       this.props.push({ type: t === G.STONE || t === G.CRYPT ? 'pebble' : R() < .3 ? 'flower' : 'tuft', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
     }
+    // Nouvelles zones : ajoutées APRÈS le décor existant pour ne pas déplacer
+    // les placements déterministes (même graine) du monde d'origine.
+    scatterNodes('darkwood', 14, 65, 2, 14, 22);
+    scatterNodes('obsidian', 12, 4, 51, 74, 6);
+    spawns('shadow', 8, 65, 3, 14, 20);
+    spawns('treant', 6, 65, 3, 14, 20);
+    spawns('bat', 8, 5, 51, 70, 6);
+    spawns('golem', 7, 5, 51, 70, 6);
+    spawns('wraith', 1, 74, 53, 3, 3);
   },
   setGate(open) {
     this.gate.open = open;
@@ -486,11 +526,13 @@ const BotManager = {
       ['NoobSlayer', 'combat', {}],
       ['DracoQc', 'wander', { skin: 'skin_dragon', aura: 'aura_flame', pet: 'pet_dragon', trail: 'trail_embers' }],
       ['Léo', 'wander', { pet: 'pet_cat' }],
+      ['Farfadet', 'deep', { aura: 'aura_frost', pet: 'pet_wisp' }],
     ];
     this.actors = defs.map(([name, job, cosmetics], i) => {
       let p = { x: (28 + i % 5) * TILE, y: 25 * TILE };
       if (job === 'wood') { const n = pick(WorldMap.nodes.filter(n => n.type === 'tree')); if (n) p = { x: n.x, y: 16.5 * TILE }; }
       if (job === 'mining') p = { x: (41 + i % 2) * TILE, y: 25 * TILE };
+      if (job === 'deep') p = { x: 40 * TILE, y: 53 * TILE };
       if (job === 'combat') p = { x: (30 + i % 3) * TILE, y: 35 * TILE };
       const b = new Actor(p.x, p.y, rand(95, 130));
       return Object.assign(b, { kind: 'bot', name, job, cosmetics, t: rand(0, 2), task: null, say: null, sayT: 0, origin: { ...p },
@@ -520,9 +562,10 @@ const BotManager = {
       }
       if (b.t > 0) continue;
       let pool = [];
-      if (b.job === 'wood') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'tree');
-      if (b.job === 'mining') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'copper');
-      if (b.job === 'combat') pool = Game.mobs.filter(m => m.alive && m.type === 'slime' && !m.target);
+      if (b.job === 'wood') pool = WorldMap.nodes.filter(n => n.alive && (n.type === 'tree' || n.type === 'darkwood'));
+      if (b.job === 'mining') pool = WorldMap.nodes.filter(n => n.alive && (n.type === 'copper' || n.type === 'obsidian'));
+      if (b.job === 'deep') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'obsidian');
+      if (b.job === 'combat') pool = Game.mobs.filter(m => m.alive && (m.type === 'slime' || m.type === 'shadow') && !m.target);
       if (pool.length) {
         pool.sort((a, c) => dist(b, a) - dist(b, c));
         const n = pool[randi(0, Math.min(3, pool.length - 1))];
@@ -654,7 +697,10 @@ const Game = {
     const q = QUESTS[this.state.quest]; if (!q) return;
     if (q.ev === 'level:combat') this.quest(q.ev, this.level('combat'), true);
     if (q.ev === 'equip:weapon' && this.state.gear.weapon) this.quest(q.ev);
-    if (q.ev === 'craft:sword1' && (this.state.inv.sword1 || this.state.gear.weapon)) this.quest(q.ev);
+    if (q.ev.startsWith('craft:')) {
+      const id = q.ev.slice(6);
+      if (this.state.inv[id] || Object.values(this.state.gear).includes(id)) this.quest(q.ev);
+    }
   },
   equip(id) {
     const it = ITEMS[id];
@@ -741,7 +787,7 @@ const Game = {
     if (p.path.length) return;
     if (d > TILE * 1.9) { this.action = null; return; }
     p.dir = t.x > p.x ? 1 : -1;
-    if (t.id === 'elder' || t.id === 'merchant' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
+    if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
     if (!t.alive) { this.action = null; return; }
     const def = t.def, lv = this.level(def.skill);
     if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }
@@ -1044,7 +1090,7 @@ const Renderer = {
     this.at(n.x, n.y, () => {
       drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1 });
       this.label(n.name, -76, '#ffd257');
-      this.label(n.id === 'elder' ? '!' : '$', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
+      this.label(n.id === 'elder' ? '!' : n.id === 'merchant' ? '$' : '?', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
     });
   },
   node(n) {
@@ -1085,21 +1131,46 @@ const Renderer = {
         const q = Math.sin(t * 4) * 3;
         c.fillStyle = '#6fd66a'; c.beginPath(); c.ellipse(0, -15 - q / 2, 22 - q, 19 + q, 0, 0, 7); c.fill();
         circ(-9, -26, 5, 'rgba(255,255,255,.4)'); circ(2, -17, 3, '#12300f'); circ(13, -17, 3, '#12300f');
-      } else if (m.type === 'wolf') {
+      } else if (m.type === 'wolf' || m.type === 'shadow') {
+        const dark = m.type === 'shadow', fur = dark ? '#3a3348' : '#5b5f68', fur2 = dark ? '#4a4260' : '#767c88', eye = dark ? '#b36bff' : '#ffcf33';
         const l = m.moving ? Math.sin(m.walk) * 4 : 0;
-        c.fillStyle = '#5b5f68'; [-17, -7, 7, 16].forEach((x, i) => c.fillRect(x + (i % 2 ? l : -l), -13, 6, 16));
-        c.fillStyle = '#767c88'; c.beginPath(); c.ellipse(0, -21, 27, 14, 0, 0, 7); c.fill();
-        poly('#5b5f68', [[-24, -25], [-42, -36], [-24, -15]]);
-        circ(25, -33, 15, '#767c88'); poly('#767c88', [[33, -35], [50, -26], [32, -21]]);
-        poly('#5b5f68', [[15, -42], [18, -57], [26, -46]]); poly('#5b5f68', [[27, -46], [36, -57], [38, -40]]);
-        circ(31, -36, 2.8, '#ffcf33');
+        c.fillStyle = fur; [-17, -7, 7, 16].forEach((x, i) => c.fillRect(x + (i % 2 ? l : -l), -13, 6, 16));
+        c.fillStyle = fur2; c.beginPath(); c.ellipse(0, -21, 27, 14, 0, 0, 7); c.fill();
+        poly(fur, [[-24, -25], [-42, -36], [-24, -15]]);
+        circ(25, -33, 15, fur2); poly(fur2, [[33, -35], [50, -26], [32, -21]]);
+        poly(fur, [[15, -42], [18, -57], [26, -46]]); poly(fur, [[27, -46], [36, -57], [38, -40]]);
+        circ(31, -36, 2.8, eye);
       } else if (m.type === 'skeleton') {
         c.fillStyle = '#e8e2cf'; c.fillRect(-8, -18, 5, 21); c.fillRect(3, -18, 5, 21);
         for (let i = 0; i < 3; i++) c.fillRect(-12, -40 + i * 8, 24, 5);
         c.fillRect(-2.5, -42, 5, 26); circ(0, -55, 15, '#e8e2cf');
         circ(0, -56, 3.6, '#e0453a'); circ(9, -56, 3.6, '#e0453a');
         poly('#8d98a3', [[15, -30], [19, -72], [25, -30]]);
-      } else {
+      } else if (m.type === 'treant') {
+        const sw = Math.sin(t * 1.5) * 2;
+        c.fillStyle = '#4a2f1c'; c.fillRect(-7, -46, 14, 50);
+        circ(sw - 16, -58, 20, '#2c4a26'); circ(sw + 16, -60, 20, '#2c4a26'); circ(sw, -80, 24, '#35592c');
+        circ(sw - 8, -62, 3, '#b36bff'); circ(sw + 8, -62, 3, '#b36bff');
+      } else if (m.type === 'bat') {
+        const flap = Math.sin(t * 10) * 10;
+        poly('#2b2440', [[-8, -30], [-38, -44 - flap], [-20, -14]]);
+        poly('#2b2440', [[8, -30], [38, -44 - flap], [20, -14]]);
+        c.fillStyle = '#3a3348'; c.beginPath(); c.ellipse(0, -24, 12, 10, 0, 0, 7); c.fill();
+        poly('#3a3348', [[-8, -34], [-6, -44], [-2, -34]]); poly('#3a3348', [[2, -34], [6, -44], [8, -34]]);
+        circ(-4, -26, 2, '#ff5d5d'); circ(4, -26, 2, '#ff5d5d');
+      } else if (m.type === 'golem') {
+        c.fillStyle = '#5c5346'; c.fillRect(-26, -20, 10, 22); c.fillRect(16, -20, 10, 22);
+        c.fillStyle = '#6d6a63'; c.beginPath(); c.ellipse(0, -26, 24, 26, 0, 0, 7); c.fill();
+        circ(-12, -40, 8, '#8a867c'); circ(10, -46, 9, '#8a867c'); circ(14, -14, 6, '#5c5346');
+        circ(-6, -34, 3, '#ffb02e'); circ(6, -34, 3, '#ffb02e');
+      } else if (m.type === 'wraith') {
+        c.globalAlpha = .85;
+        c.fillStyle = '#cfd4e6'; c.beginPath(); c.ellipse(0, -40, 20, 34, 0, 0, 7); c.fill();
+        poly('#cfd4e6', [[-18, -52], [0, -88], [18, -52]]);
+        c.fillStyle = '#1a1a26'; c.beginPath(); c.ellipse(0, -62, 11, 12, 0, 0, 7); c.fill();
+        circ(-4, -64, 2.6, '#b36bff'); circ(4, -64, 2.6, '#b36bff');
+        c.globalAlpha = 1;
+      } else if (m.type === 'dragon') {
         const f = Math.sin(t * 3) * 9;
         poly('#721008', [[-10, -55], [-78, -112 + f], [-70, -48], [-42, -50], [-30, -28]]);
         poly('#a3231a', [[-28, -28], [-75, -2], [-20, -8]]);
@@ -1110,9 +1181,12 @@ const Renderer = {
         poly('#f4e6c1', [[23, -94], [14, -124], [38, -99]]); poly('#f4e6c1', [[44, -99], [61, -125], [59, -91]]);
         circ(48, -80, 5.5, '#ffe14d');
         poly('#8d1710', [[4, -52], [55, -125 - f], [50, -82], [30, -44]]);
+      } else {
+        c.fillStyle = '#8a7a5a'; c.beginPath(); c.ellipse(0, -18, 20, 16, 0, 0, 7); c.fill();
+        circ(8, -22, 3, '#1a1a26');
       }
       c.restore();
-      const top = { slime: -48, wolf: -68, skeleton: -88, dragon: -122 }[m.type] * s;
+      const top = ({ slime: -48, wolf: -68, shadow: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, wraith: -110, dragon: -122 }[m.type] || -70) * s;
       this.label(`${m.def.name} · niv. ${m.def.lvl}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
       if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
     });
@@ -1263,7 +1337,7 @@ const UI = {
     if (this.open) this.render();
   },
   render() {
-    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande' };
+    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur' };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
     this.previews = [...document.querySelectorAll('canvas[data-look]')].map(cv => {
@@ -1379,6 +1453,11 @@ const UI = {
   v_elder() {
     return `<p class="lead">Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.</p>
       <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+  },
+  v_ranger() {
+    const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 8);
+    return `<p class="lead">La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
   },
 };
 </script>

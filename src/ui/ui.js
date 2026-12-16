@@ -87,7 +87,7 @@ const UI = {
     if (this.open) this.render();
   },
   render() {
-    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande' };
+    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur' };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
     this.previews = [...document.querySelectorAll('canvas[data-look]')].map(cv => {
@@ -203,5 +203,10 @@ const UI = {
   v_elder() {
     return `<p class="lead">Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.</p>
       <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+  },
+  v_ranger() {
+    const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 8);
+    return `<p class="lead">La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
   },
 };

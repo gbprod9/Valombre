@@ -89,7 +89,7 @@ const Renderer = {
     this.at(n.x, n.y, () => {
       drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1 });
       this.label(n.name, -76, '#ffd257');
-      this.label(n.id === 'elder' ? '!' : '$', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
+      this.label(n.id === 'elder' ? '!' : n.id === 'merchant' ? '$' : '?', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
     });
   },
   node(n) {
@@ -130,21 +130,46 @@ const Renderer = {
         const q = Math.sin(t * 4) * 3;
         c.fillStyle = '#6fd66a'; c.beginPath(); c.ellipse(0, -15 - q / 2, 22 - q, 19 + q, 0, 0, 7); c.fill();
         circ(-9, -26, 5, 'rgba(255,255,255,.4)'); circ(2, -17, 3, '#12300f'); circ(13, -17, 3, '#12300f');
-      } else if (m.type === 'wolf') {
+      } else if (m.type === 'wolf' || m.type === 'shadow') {
+        const dark = m.type === 'shadow', fur = dark ? '#3a3348' : '#5b5f68', fur2 = dark ? '#4a4260' : '#767c88', eye = dark ? '#b36bff' : '#ffcf33';
         const l = m.moving ? Math.sin(m.walk) * 4 : 0;
-        c.fillStyle = '#5b5f68'; [-17, -7, 7, 16].forEach((x, i) => c.fillRect(x + (i % 2 ? l : -l), -13, 6, 16));
-        c.fillStyle = '#767c88'; c.beginPath(); c.ellipse(0, -21, 27, 14, 0, 0, 7); c.fill();
-        poly('#5b5f68', [[-24, -25], [-42, -36], [-24, -15]]);
-        circ(25, -33, 15, '#767c88'); poly('#767c88', [[33, -35], [50, -26], [32, -21]]);
-        poly('#5b5f68', [[15, -42], [18, -57], [26, -46]]); poly('#5b5f68', [[27, -46], [36, -57], [38, -40]]);
-        circ(31, -36, 2.8, '#ffcf33');
+        c.fillStyle = fur; [-17, -7, 7, 16].forEach((x, i) => c.fillRect(x + (i % 2 ? l : -l), -13, 6, 16));
+        c.fillStyle = fur2; c.beginPath(); c.ellipse(0, -21, 27, 14, 0, 0, 7); c.fill();
+        poly(fur, [[-24, -25], [-42, -36], [-24, -15]]);
+        circ(25, -33, 15, fur2); poly(fur2, [[33, -35], [50, -26], [32, -21]]);
+        poly(fur, [[15, -42], [18, -57], [26, -46]]); poly(fur, [[27, -46], [36, -57], [38, -40]]);
+        circ(31, -36, 2.8, eye);
       } else if (m.type === 'skeleton') {
         c.fillStyle = '#e8e2cf'; c.fillRect(-8, -18, 5, 21); c.fillRect(3, -18, 5, 21);
         for (let i = 0; i < 3; i++) c.fillRect(-12, -40 + i * 8, 24, 5);
         c.fillRect(-2.5, -42, 5, 26); circ(0, -55, 15, '#e8e2cf');
         circ(0, -56, 3.6, '#e0453a'); circ(9, -56, 3.6, '#e0453a');
         poly('#8d98a3', [[15, -30], [19, -72], [25, -30]]);
-      } else {
+      } else if (m.type === 'treant') {
+        const sw = Math.sin(t * 1.5) * 2;
+        c.fillStyle = '#4a2f1c'; c.fillRect(-7, -46, 14, 50);
+        circ(sw - 16, -58, 20, '#2c4a26'); circ(sw + 16, -60, 20, '#2c4a26'); circ(sw, -80, 24, '#35592c');
+        circ(sw - 8, -62, 3, '#b36bff'); circ(sw + 8, -62, 3, '#b36bff');
+      } else if (m.type === 'bat') {
+        const flap = Math.sin(t * 10) * 10;
+        poly('#2b2440', [[-8, -30], [-38, -44 - flap], [-20, -14]]);
+        poly('#2b2440', [[8, -30], [38, -44 - flap], [20, -14]]);
+        c.fillStyle = '#3a3348'; c.beginPath(); c.ellipse(0, -24, 12, 10, 0, 0, 7); c.fill();
+        poly('#3a3348', [[-8, -34], [-6, -44], [-2, -34]]); poly('#3a3348', [[2, -34], [6, -44], [8, -34]]);
+        circ(-4, -26, 2, '#ff5d5d'); circ(4, -26, 2, '#ff5d5d');
+      } else if (m.type === 'golem') {
+        c.fillStyle = '#5c5346'; c.fillRect(-26, -20, 10, 22); c.fillRect(16, -20, 10, 22);
+        c.fillStyle = '#6d6a63'; c.beginPath(); c.ellipse(0, -26, 24, 26, 0, 0, 7); c.fill();
+        circ(-12, -40, 8, '#8a867c'); circ(10, -46, 9, '#8a867c'); circ(14, -14, 6, '#5c5346');
+        circ(-6, -34, 3, '#ffb02e'); circ(6, -34, 3, '#ffb02e');
+      } else if (m.type === 'wraith') {
+        c.globalAlpha = .85;
+        c.fillStyle = '#cfd4e6'; c.beginPath(); c.ellipse(0, -40, 20, 34, 0, 0, 7); c.fill();
+        poly('#cfd4e6', [[-18, -52], [0, -88], [18, -52]]);
+        c.fillStyle = '#1a1a26'; c.beginPath(); c.ellipse(0, -62, 11, 12, 0, 0, 7); c.fill();
+        circ(-4, -64, 2.6, '#b36bff'); circ(4, -64, 2.6, '#b36bff');
+        c.globalAlpha = 1;
+      } else if (m.type === 'dragon') {
         const f = Math.sin(t * 3) * 9;
         poly('#721008', [[-10, -55], [-78, -112 + f], [-70, -48], [-42, -50], [-30, -28]]);
         poly('#a3231a', [[-28, -28], [-75, -2], [-20, -8]]);
@@ -155,9 +180,12 @@ const Renderer = {
         poly('#f4e6c1', [[23, -94], [14, -124], [38, -99]]); poly('#f4e6c1', [[44, -99], [61, -125], [59, -91]]);
         circ(48, -80, 5.5, '#ffe14d');
         poly('#8d1710', [[4, -52], [55, -125 - f], [50, -82], [30, -44]]);
+      } else {
+        c.fillStyle = '#8a7a5a'; c.beginPath(); c.ellipse(0, -18, 20, 16, 0, 0, 7); c.fill();
+        circ(8, -22, 3, '#1a1a26');
       }
       c.restore();
-      const top = { slime: -48, wolf: -68, skeleton: -88, dragon: -122 }[m.type] * s;
+      const top = ({ slime: -48, wolf: -68, shadow: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, wraith: -110, dragon: -122 }[m.type] || -70) * s;
       this.label(`${m.def.name} · niv. ${m.def.lvl}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
       if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
     });

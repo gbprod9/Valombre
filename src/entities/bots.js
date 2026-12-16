@@ -14,11 +14,13 @@ const BotManager = {
       ['NoobSlayer', 'combat', {}],
       ['DracoQc', 'wander', { skin: 'skin_dragon', aura: 'aura_flame', pet: 'pet_dragon', trail: 'trail_embers' }],
       ['Léo', 'wander', { pet: 'pet_cat' }],
+      ['Farfadet', 'deep', { aura: 'aura_frost', pet: 'pet_wisp' }],
     ];
     this.actors = defs.map(([name, job, cosmetics], i) => {
       let p = { x: (28 + i % 5) * TILE, y: 25 * TILE };
       if (job === 'wood') { const n = pick(WorldMap.nodes.filter(n => n.type === 'tree')); if (n) p = { x: n.x, y: 16.5 * TILE }; }
       if (job === 'mining') p = { x: (41 + i % 2) * TILE, y: 25 * TILE };
+      if (job === 'deep') p = { x: 40 * TILE, y: 53 * TILE };
       if (job === 'combat') p = { x: (30 + i % 3) * TILE, y: 35 * TILE };
       const b = new Actor(p.x, p.y, rand(95, 130));
       return Object.assign(b, { kind: 'bot', name, job, cosmetics, t: rand(0, 2), task: null, say: null, sayT: 0, origin: { ...p },
@@ -48,9 +50,10 @@ const BotManager = {
       }
       if (b.t > 0) continue;
       let pool = [];
-      if (b.job === 'wood') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'tree');
-      if (b.job === 'mining') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'copper');
-      if (b.job === 'combat') pool = Game.mobs.filter(m => m.alive && m.type === 'slime' && !m.target);
+      if (b.job === 'wood') pool = WorldMap.nodes.filter(n => n.alive && (n.type === 'tree' || n.type === 'darkwood'));
+      if (b.job === 'mining') pool = WorldMap.nodes.filter(n => n.alive && (n.type === 'copper' || n.type === 'obsidian'));
+      if (b.job === 'deep') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'obsidian');
+      if (b.job === 'combat') pool = Game.mobs.filter(m => m.alive && (m.type === 'slime' || m.type === 'shadow') && !m.target);
       if (pool.length) {
         pool.sort((a, c) => dist(b, a) - dist(b, c));
         const n = pool[randi(0, Math.min(3, pool.length - 1))];

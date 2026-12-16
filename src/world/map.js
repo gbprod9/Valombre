@@ -1,14 +1,16 @@
 // Carte en tuiles + collisions + pathfinding A*.
-const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6 };
-const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f'];
+const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6, DARKFOREST: 7, DEEPSTONE: 8 };
+const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f', '#22391e', '#5c5346'];
 const WorldMap = {
-  W: 64, H: 50, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
+  W: 80, H: 58, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
   zones: [
     { name: 'Village de Valombre', x: 20, y: 17, w: 20, h: 14 },
     { name: 'Forêt des Murmures', x: 3, y: 2, w: 58, h: 14 },
     { name: 'Mine de Roc-Gris', x: 43, y: 16, w: 19, h: 17 },
     { name: 'Landes sauvages', x: 3, y: 33, w: 39, h: 15 },
     { name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
+    { name: 'Forêt Sombre', x: 64, y: 1, w: 16, h: 25 },
+    { name: 'Mines Profondes', x: 2, y: 50, w: 78, h: 8 },
   ],
   zoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); },
   build() {
@@ -22,7 +24,10 @@ const WorldMap = {
     fill(43, 16, 19, 17, G.STONE);
     fill(2, 33, 41, 16, G.DIRT);
     fill(45, 36, 17, 12, G.CRYPT);
-    fill(30, 6, 2, 36, G.PATH); fill(12, 24, 42, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
+    fill(64, 1, 16, 25, G.DARKFOREST);
+    fill(2, 50, 78, 8, G.DEEPSTONE);
+    fill(30, 6, 2, 52, G.PATH); fill(12, 24, 68, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
+    fill(71, 6, 2, 19, G.PATH); fill(30, 53, 48, 2, G.PATH);
     fill(26, 21, 10, 8, G.PATH);
     for (let y = 19; y < 32; y++) for (let x = 3; x < 17; x++)
       if (((x - 10) / 6) ** 2 + ((y - 25) / 4.5) ** 2 < 1 && this.tiles[y * W + x] !== G.PATH) { this.tiles[y * W + x] = G.WATER; this.solid[y * W + x] = 1; }
@@ -38,10 +43,11 @@ const WorldMap = {
     prop('anvil', 34, 23); prop('fountain', 28, 22);
     this.npcs.push({ id: 'elder', name: 'Aldric l\'Ancien', tx: 28, ty: 27, color: '#d8d0c0' });
     this.npcs.push({ id: 'merchant', name: 'Mira la Marchande', tx: 35, ty: 27, color: '#3f9e7a' });
+    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#7a5fc0' });
     this.npcs.forEach(n => { n.x = (n.tx + .5) * TILE; n.y = (n.ty + .5) * TILE; this.solid[n.ty * W + n.tx] = 1; });
-    // mur de la crypte + porte
-    for (let y = 35; y < H; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
-    for (let x = 44; x < W - 1; x++) prop('wall', x, 35);
+    // mur de la crypte + porte (emprise d'origine : x44-61, y35-47)
+    for (let y = 35; y < 48; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
+    for (let x = 44; x < 62; x++) prop('wall', x, 35);
     this.gate = { x: 44 * TILE + 20, y: 42 * TILE, open: false };
     this.setGate(false);
     const scatterNodes = (type, n, x0, y0, w, h) => {
@@ -71,6 +77,15 @@ const WorldMap = {
       if (this.solid[ty * W + tx] || t === G.PATH) continue;
       this.props.push({ type: t === G.STONE || t === G.CRYPT ? 'pebble' : R() < .3 ? 'flower' : 'tuft', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
     }
+    // Nouvelles zones : ajoutées APRÈS le décor existant pour ne pas déplacer
+    // les placements déterministes (même graine) du monde d'origine.
+    scatterNodes('darkwood', 14, 65, 2, 14, 22);
+    scatterNodes('obsidian', 12, 4, 51, 74, 6);
+    spawns('shadow', 8, 65, 3, 14, 20);
+    spawns('treant', 6, 65, 3, 14, 20);
+    spawns('bat', 8, 5, 51, 70, 6);
+    spawns('golem', 7, 5, 51, 70, 6);
+    spawns('wraith', 1, 74, 53, 3, 3);
   },
   setGate(open) {
     this.gate.open = open;

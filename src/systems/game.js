@@ -116,7 +116,10 @@ const Game = {
     const q = QUESTS[this.state.quest]; if (!q) return;
     if (q.ev === 'level:combat') this.quest(q.ev, this.level('combat'), true);
     if (q.ev === 'equip:weapon' && this.state.gear.weapon) this.quest(q.ev);
-    if (q.ev === 'craft:sword1' && (this.state.inv.sword1 || this.state.gear.weapon)) this.quest(q.ev);
+    if (q.ev.startsWith('craft:')) {
+      const id = q.ev.slice(6);
+      if (this.state.inv[id] || Object.values(this.state.gear).includes(id)) this.quest(q.ev);
+    }
   },
   equip(id) {
     const it = ITEMS[id];
@@ -203,7 +206,7 @@ const Game = {
     if (p.path.length) return;
     if (d > TILE * 1.9) { this.action = null; return; }
     p.dir = t.x > p.x ? 1 : -1;
-    if (t.id === 'elder' || t.id === 'merchant' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
+    if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
     if (!t.alive) { this.action = null; return; }
     const def = t.def, lv = this.level(def.skill);
     if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }

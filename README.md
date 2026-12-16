@@ -1,6 +1,6 @@
 # Valombre — RPG 2D
 
-**Valombre** est un prototype de RPG 2D en français, inspiré de RuneScape. Coupe du bois, mine du minerai, forge tes armes à l'enclume, combats des monstres et suis une chaîne de 8 quêtes jusqu'au dragon boss Ignarok — pendant que 9 joueurs simulés farment et discutent autour de toi.
+**Valombre** est un prototype de RPG 2D en français, inspiré de RuneScape. Coupe du bois, mine du minerai, forge tes armes à l'enclume, combats des monstres et suis une chaîne de 14 quêtes jusqu'au Spectre des Profondeurs — pendant que 10 joueurs simulés farment et discutent autour de toi.
 
 ## Jouer
 
@@ -13,8 +13,10 @@
 
 - **Récolte et artisanat :** coupe du bois, mine du cuivre, forge des épées et des armures à l'enclume (recettes, niveaux requis)
 - **Combat :** gluants, loups, squelettes… et le boss final, le dragon **Ignarok** (niveau 18, 1 600 PV) dans la Crypte
-- **8 quêtes :** de la première bûche au dragon, avec 5 000 pièces d'or à la clé
-- **Monde vivant :** 9 joueurs simulés (bots) qui farment, combattent et discutent
+- **14 quêtes :** de la première bûche au Spectre des Profondeurs, gardien des Mines, avec 8 000 pièces d'or à la clé
+- **Monde vivant :** 10 joueurs simulés (bots) qui farment, combattent et discutent
+- **Deux nouvelles zones :** la **Forêt Sombre** (à l'est — bois sombre, loups d'ombre, tréants) et les **Mines Profondes** (au sud — obsidienne, golems, chauves-souris géantes, mini-boss Spectre). Parle à **Sylvain le Rôdeur** pour t'y retrouver.
+- **Équipement d'obsidienne :** lame, armure et heaume forgés à partir des nouvelles ressources, plus l'élixir sombre
 - **Boutique cosmétique :** skins, auras, traînées, effets de level-up et de critiques, familiers, packs thématiques — en gemmes
 - **Bonus quotidien :** +150 gemmes une fois par jour
 - **Sauvegarde automatique** en localStorage (progression conservée dans le navigateur)
