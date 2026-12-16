@@ -5,6 +5,7 @@ const UI = {
   init() {
     this.mm = $('#minimap');
     this.mm.width = WorldMap.W * 2; this.mm.height = WorldMap.H * 2;
+    this.acctMode = 'login'; this.acctError = null; this.acctBusy = false;
     Bus.on('change', () => { this.dirty = true; });
     Bus.on('toast', m => this.toast(m));
     Bus.on('open', id => this.show(id));
@@ -17,6 +18,8 @@ const UI = {
       const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
       b.blur(); this.act(b.dataset.a, b.dataset.id);
     });
+    // Etat de session au demarrage (mode connecte uniquement).
+    AuthService.me().then(() => { this.dirty = true; });
   },
   toast(m) {
     const d = document.createElement('div'); d.textContent = m; $('#toasts').appendChild(d);
@@ -55,7 +58,34 @@ const UI = {
       case 'gems': {
         if (this.busy) return;
         this.busy = id; this.dirty = true;
-        return Shop.buyGems(id).then(r => this.toast(`+${r.gems} gemmes (achat simulé)`)).catch(() => this.toast('Achat impossible pour le moment')).finally(() => { this.busy = false; this.dirty = true; });
+        return Shop.buyGems(id).then(r => this.toast(r.redirect ? 'Redirection vers le paiement securise…' : `+${r.gems} gemmes (achat simule)`)).catch(e => this.toast(e.message || 'Achat impossible pour le moment')).finally(() => { this.busy = false; this.dirty = true; });
+      }
+      case 'acct-mode': this.acctMode = id; this.acctError = null; break;
+      case 'login':
+      case 'register': {
+        if (this.acctBusy) return;
+        const u = ($('#acct-user') || {}).value || '';
+        const p = ($('#acct-pass') || {}).value || '';
+        if (!u.trim() || !p) { this.acctError = 'Nom de joueur et mot de passe requis.'; break; }
+        this.acctBusy = true; this.acctError = null; this.dirty = true;
+        return AuthService[a](u.trim(), p).then(async () => {
+          const sync = await SaveService.syncAfterLogin();
+          if (sync && sync.serverSave) {
+            const clean = Game.sanitize(sync.serverSave);
+            Object.assign(Game.state, clean);
+            Game.player.x = Game.state.x; Game.player.y = Game.state.y;
+            Bus.emit('change');
+          }
+          this.toast(sync && sync.migrated ? 'Compte cree, progression envoyee sur le serveur.' : `Bienvenue, ${AuthService.user.username}.`);
+        }).catch(e => { this.acctError = e.message || 'Erreur de connexion.'; })
+          .finally(() => { this.acctBusy = false; this.dirty = true; });
+      }
+      case 'logout': {
+        if (this.acctBusy) return;
+        this.acctBusy = true;
+        return AuthService.logout().then(() => {
+          this.toast('Deconnecte. Ta progression reste sauvegardee dans ce navigateur.');
+        }).finally(() => { this.acctBusy = false; this.dirty = true; });
       }
       case 'testfx': {
         const c = COSMETICS[id]; this.show(null);
@@ -87,9 +117,20 @@ const UI = {
     if (this.open) this.render();
   },
   render() {
-    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur' };
+    // Conserve le contenu tape dans le formulaire de compte entre deux rendus.
+    let draft = null;
+    if (this.open === 'account') {
+      const u = $('#acct-user'), p = $('#acct-pass');
+      if (u || p) draft = { user: u ? u.value : '', pass: p ? p.value : '' };
+    }
+    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur', guide: 'Nils le Guide', account: 'Compte' };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
+    if (draft) {
+      const u = $('#acct-user'), p = $('#acct-pass');
+      if (u) u.value = draft.user;
+      if (p) p.value = draft.pass;
+    }
     this.previews = [...document.querySelectorAll('canvas[data-look]')].map(cv => {
       const d = Math.min(devicePixelRatio || 1, 2), w = +cv.dataset.w, h = +cv.dataset.h;
       cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px';
@@ -154,6 +195,28 @@ const UI = {
       <button class="wide" data-a="open" data-id="wardrobe">Ouvrir la garde-robe</button>
       <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? 'Confirmer : tout effacer' : 'Recommencer la partie'}</button>`;
   },
+  v_account() {
+    if (!AuthService.enabled) {
+      return `<p class="lead">Tu joues en invité.</p>
+        <p class="note">Ta progression est sauvegardee dans ce navigateur uniquement. Pour la retrouver sur un autre appareil et acheter des gemmes pour vrai, il faut jouer sur le serveur Valombre.</p>`;
+    }
+    if (AuthService.user) {
+      return `<p class="lead">Connecté en tant que <b>${AuthService.user.username}</b>.</p>
+        <p class="note">Ta progression est sauvegardee sur le serveur : elle te suit sur tous tes appareils. Une copie reste aussi dans ce navigateur.</p>
+        <button class="wide" data-a="logout" ${this.acctBusy ? 'disabled' : ''}>Se déconnecter</button>`;
+    }
+    const m = this.acctMode;
+    return `<p class="note">Un compte sauvegarde ta progression sur le serveur et permet d'acheter des gemmes pour vrai (Stripe, mode test). Sans compte, tu joues en invité : tout reste dans ce navigateur.</p>
+      <div class="seg">${[['login', 'Connexion'], ['register', 'Créer un compte']].map(([k, n]) => `<button data-a="acct-mode" data-id="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <label class="field">Nom de joueur
+        <input id="acct-user" type="text" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères">
+      </label>
+      <label class="field">Mot de passe
+        <input id="acct-pass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}" placeholder="8 caractères minimum">
+      </label>
+      ${this.acctError ? `<p class="error">${this.acctError}</p>` : ''}
+      <button class="wide" data-a="${m}" ${this.acctBusy ? 'disabled' : ''}>${this.acctBusy ? 'Patiente…' : m === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>`;
+  },
   tabs(ownedOnly) {
     return `<div class="tabs">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   },
@@ -165,9 +228,16 @@ const UI = {
   v_shop() {
     const S = Game.state, v = this.shopView;
     let h = `<div class="seg">${[['items', 'Cosmétiques'], ['packs', 'Packs'], ['gems', 'Gemmes']].map(([k, n]) => `<button data-a="view" data-id="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-    if (v === 'gems') return h + `<p class="note">Mode démo : aucun paiement réel n'est effectué.</p><div class="list">${GEM_PACKS.map(p => `
+    if (v === 'gems') {
+      const note = !AuthService.enabled
+        ? 'Mode démo : aucun paiement réel n\'est effectué.'
+        : AuthService.user
+          ? 'Paiement réel par carte, via Stripe (mode test). Les gemmes sont créditées après confirmation du paiement.'
+          : 'Connecte-toi depuis le menu Compte pour payer pour vrai. Sans connexion, l\'achat reste simulé.';
+      return h + `<p class="note">${note}</p><div class="list">${GEM_PACKS.map(p => `
       <div class="gempack">${p.tag ? `<i>${p.tag}</i>` : ''}<span class="gem big"></span><div><b>${p.name}</b><small>${p.gems.toLocaleString('fr-CA')} gemmes · ${p.price}</small></div>
       <button data-a="gems" data-id="${p.id}" ${this.busy ? 'disabled' : ''}>${this.busy === p.id ? 'Paiement…' : 'Acheter un pack'}</button></div>`).join('')}</div>`;
+    }
     if (v === 'packs') return h + `<div class="list">${THEME_PACKS.map(p => {
       const cos = {}; p.items.forEach(id => { if (!['levelfx', 'critfx'].includes(COSMETICS[id].slot)) cos[COSMETICS[id].slot] = id; });
       const owned = p.items.every(id => Shop.owns(id));
@@ -207,6 +277,11 @@ const UI = {
   v_ranger() {
     const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 8);
     return `<p class="lead">La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+  },
+  v_guide() {
+    const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 14);
+    return `<p class="lead">Bienvenue au bout du monde, voyageur. Au nord, les Cimes Gelées : le bois givré et la glace éternelle y attendent les bûcherons et les mineurs aguerris, mais les loups de givre, les yétis et le Roi des Glaces lui-même montent la garde. Au sud, le Marais des Brumes : le bois de brume et les cristaux de brume y poussent entre les feux follets et les hydres. Forge la Lame du Roi des Glaces à l'enclume du village, et reviens me raconter ta victoire.</p>
       <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
   },
 };

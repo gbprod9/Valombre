@@ -39,17 +39,22 @@ const FX = {
     for (const t of this.texts) { t.life -= dt; t.y -= 32 * dt; }
     this.texts = this.texts.filter(t => t.life > 0);
   },
+  // Particules pixelisées : carrés nets, coordonnées arrondies, aucun flou.
   draw(c, toS, zoom) {
     for (const p of this.parts) {
       const [sx, sy] = toS(p.x, p.y); c.globalAlpha = Math.min(1, p.life / p.max * 1.6);
-      if (p.ring) { const r = (1 - p.life / p.max) * (p.big ? 130 : 34) * zoom; c.strokeStyle = p.color; c.lineWidth = 3; c.beginPath(); c.ellipse(sx, sy, r, r * .5, 0, 0, 7); c.stroke(); }
-      else { c.fillStyle = p.color; c.beginPath(); c.arc(sx, sy - p.z * zoom, p.size * zoom, 0, 7); c.fill(); }
+      if (p.ring) { const r = (1 - p.life / p.max) * (p.big ? 130 : 34) * zoom; c.strokeStyle = p.color; c.lineWidth = 3; c.beginPath(); c.ellipse(Math.round(sx), Math.round(sy), r, r * .5, 0, 0, 7); c.stroke(); }
+      else {
+        const s = Math.max(2, Math.round(p.size * zoom));
+        c.fillStyle = p.color;
+        c.fillRect(Math.round(sx - s / 2), Math.round(sy - p.z * zoom - s / 2), s, s);
+      }
     }
     c.textAlign = 'center';
     for (const t of this.texts) {
       const [sx, sy] = toS(t.x, t.y); c.globalAlpha = Math.min(1, t.life * 2);
       c.font = `800 ${t.size}px "Alegreya Sans", system-ui`; c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.75)';
-      c.strokeText(t.s, sx, sy); c.fillStyle = t.color; c.fillText(t.s, sx, sy);
+      c.strokeText(t.s, Math.round(sx), Math.round(sy)); c.fillStyle = t.color; c.fillText(t.s, Math.round(sx), Math.round(sy));
     }
     c.globalAlpha = 1;
   },

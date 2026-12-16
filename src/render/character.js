@@ -1,5 +1,18 @@
 // Dessin d'un personnage avec équipement + cosmétiques. Partagé par la carte ET les aperçus.
-// Origine (0,0) = pieds du personnage.
+// Origine (0,0) = pieds du personnage. Style pixel art : aplats, contours
+// francs et touches carrées, aucun lissage.
+// Mini-système de sprites en grille de pixels : chaque ligne est une rangée
+// de pixels, chaque caractère une couleur de la palette ('.' = transparent).
+function drawPixels(c, rows, pal, px) {
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y];
+    for (let x = 0; x < row.length; x++) {
+      const col = pal[row[x]];
+      if (!col) continue;
+      c.fillStyle = col; c.fillRect(x * px, y * px, px, px);
+    }
+  }
+}
 function drawAura(c, id, t, front) {
   const cos = COSMETICS[id]; if (!cos) return;
   const col = cos.color;
@@ -15,7 +28,7 @@ function drawAura(c, id, t, front) {
     if (isFront !== front) continue;
     const rise = (t * .5 + i * .37) % 1;
     c.globalAlpha = 1 - rise; c.fillStyle = i % 3 ? col : '#fff';
-    c.beginPath(); c.arc(Math.cos(a) * 26, Math.sin(a) * 9 - rise * 62, 2.8 * (1 - rise) + 1, 0, 7); c.fill();
+    c.fillRect(Math.cos(a) * 26 - 2, Math.sin(a) * 9 - rise * 62 - 2, 4, 4);
   }
   c.globalAlpha = 1;
 }
@@ -35,38 +48,68 @@ function drawCharacter(c, o) {
     c.fillStyle = L.cape; c.beginPath(); c.moveTo(-6, -36); c.lineTo(6, -36);
     c.quadraticCurveTo(2, -10, -8 - (moving ? 12 : 3), -2 + Math.sin(t * 5) * 2);
     c.lineTo(-22 - (moving ? 8 : 0), -6); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-6, -36, 12, 3);
   }
+  // Jambes + bottes en pixel art.
   c.fillStyle = L.trim;
   c.fillRect(-8 + s * 3, -13, 6, 14); c.fillRect(2 - s * 3, -13, 6, 14);
+  c.fillStyle = '#2b2118';
+  c.fillRect(-8 + s * 3, -4, 6, 4); c.fillRect(2 - s * 3, -4, 6, 4);
+  // Torse : tunique, col, ceinture à boucle, manches.
   c.fillStyle = L.body; c.beginPath(); c.roundRect(-12, -38, 24, 28, 7); c.fill();
   c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.roundRect(-9, -35, 7, 20, 4); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-12, -38, 24, 3);
   c.fillStyle = L.trim; c.fillRect(-12, -18, 24, 4);
+  c.fillStyle = '#ffd257'; c.fillRect(-2, -19, 4, 6);
+  c.fillStyle = L.body; c.fillRect(-14, -36, 4, 10); c.fillRect(10, -36, 4, 10);
+  // Épaulières quand une armure est portée.
+  if (gear.body) { c.fillStyle = L.trim; c.fillRect(-14, -40, 7, 4); c.fillRect(7, -40, 7, 4); }
+  // Tête : peau, cheveux en pixels, yeux qui regardent la direction de marche.
   c.fillStyle = '#f1c39b'; c.beginPath(); c.arc(0, -49, 13, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-8, -58, 5, 5);
   if (L.hat === 'helm' || L.hat === 'horns') {
     c.fillStyle = L.head; c.beginPath(); c.arc(0, -51, 15, Math.PI, 0); c.lineTo(15, -45); c.lineTo(-15, -45); c.fill();
     c.fillStyle = L.trim; c.fillRect(-15, -48, 30, 3);
+    c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-11, -60, 4, 4);
     if (L.hat === 'horns') { c.fillStyle = '#f4e6c1'; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 8, -61); c.quadraticCurveTo(k * 26, -70, k * 20, -86); c.quadraticCurveTo(k * 13, -71, k * 3, -65); c.fill(); } }
   } else if (L.hat === 'crown') {
     c.fillStyle = '#5a3418'; c.beginPath(); c.arc(0, -53, 13, Math.PI, 0); c.fill();
     c.fillStyle = L.head; c.beginPath(); c.moveTo(-13, -56); [[-13, -74], [-6, -64], [0, -77], [6, -64], [13, -74], [13, -56]].forEach(p => c.lineTo(...p)); c.fill();
+    c.fillStyle = '#fff'; c.fillRect(-2, -70, 3, 3);
   } else if (L.hat === 'lamp') {
     c.fillStyle = L.head; c.beginPath(); c.arc(0, -53, 15, Math.PI, 0); c.fill(); c.fillRect(-18, -55, 36, 4);
     const g = c.createRadialGradient(10, -61, 1, 10, -61, 24); g.addColorStop(0, '#fffbe0ee'); g.addColorStop(1, '#fffbe000');
     c.fillStyle = g; c.beginPath(); c.arc(10, -61, 24, 0, 7); c.fill();
   } else {
+    // Cheveux en pixels : frange en escalier.
     c.fillStyle = '#5a3418'; c.beginPath(); c.arc(0, -53, 13.5, Math.PI * .95, Math.PI * 2.05); c.fill();
+    c.fillStyle = '#4a2c14'; c.fillRect(-11, -62, 4, 4); c.fillRect(-5, -64, 4, 4); c.fillRect(3, -63, 4, 4); c.fillRect(9, -60, 3, 3);
   }
   if (npc === 'elder') { // barbe blanche + bâton à orbe
     c.fillStyle = '#e8e8e8'; c.beginPath(); c.roundRect(-9, -43, 18, 17, 6); c.fill();
+    c.fillStyle = '#cfcfcf'; c.fillRect(-9, -43, 18, 3);
     c.strokeStyle = '#6b4a2b'; c.lineWidth = 3; c.beginPath(); c.moveTo(-16, -8); c.lineTo(-16, -52); c.stroke();
     c.fillStyle = '#b36bff'; c.beginPath(); c.arc(-16, -56, 4, 0, 7); c.fill();
+    c.fillStyle = '#e4c6ff'; c.fillRect(-18, -58, 3, 3);
   } else if (npc === 'merchant') { // tablier + bourse
     c.fillStyle = '#2f7a4f'; c.beginPath(); c.roundRect(-10, -30, 20, 18, 4); c.fill();
     c.fillStyle = '#ffd257'; c.beginPath(); c.arc(0, -20, 4, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.fillRect(-2, -22, 2, 2);
   } else if (npc === 'ranger') { // capuche + arc
     c.fillStyle = '#3d5a3a'; c.beginPath(); c.arc(0, -52, 14.5, Math.PI, 0); c.fill();
     c.fillStyle = '#3d5a3a'; c.beginPath(); c.moveTo(-14, -52); c.lineTo(-19, -37); c.lineTo(-9, -44); c.fill();
     c.strokeStyle = '#7a5c33'; c.lineWidth = 2.5; c.beginPath(); c.arc(14, -30, 16, -1.2, 1.2); c.stroke();
+  } else if (npc === 'guide') {
+    // Nils le Guide : parka bleue à fourrure, lanterne au bâton, bottes de neige.
+    c.fillStyle = '#7ab8d9'; c.beginPath(); c.arc(0, -52, 14.5, Math.PI, 0); c.fill();
+    c.fillStyle = '#eaf6ff'; c.beginPath(); c.arc(0, -52, 14.5, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+    c.fillStyle = '#7ab8d9'; c.beginPath(); c.arc(0, -50, 12, Math.PI, 0); c.fill();
+    c.fillStyle = '#eaf6ff'; c.fillRect(-13, -38, 26, 3);
+    c.fillStyle = '#5a8aa8'; c.fillRect(-12, -18, 24, 4);
+    c.strokeStyle = '#5d3d20'; c.lineWidth = 3; c.beginPath(); c.moveTo(-17, -6); c.lineTo(-17, -50); c.stroke();
+    c.fillStyle = '#ffd98a'; c.fillRect(-20, -58, 6, 8);
+    c.fillStyle = '#fffbe0'; c.fillRect(-19, -56, 4, 4);
+    c.fillStyle = '#eaf6ff'; c.fillRect(-8 + s * 3, -4, 6, 4); c.fillRect(2 - s * 3, -4, 6, 4);
   }
   // Yeux : blancs + pupilles qui regardent dans la direction de marche.
   const px = dir * 1.6;
@@ -74,6 +117,7 @@ function drawCharacter(c, o) {
   c.beginPath(); c.arc(2, -44, 3.1, 0, 7); c.arc(9, -44, 3.1, 0, 7); c.fill();
   c.fillStyle = L.eyes || '#221a14';
   c.beginPath(); c.arc(2 + px, -44, 1.7, 0, 7); c.arc(9 + px, -44, 1.7, 0, 7); c.fill();
+  if (npc === 'guide') { c.fillStyle = '#7ab8d9'; c.fillRect(-1, -48, 8, 2); c.fillRect(6, -48, 8, 2); }
   if (hurt > 0) { // coup reçu : flash rouge sur le visage + yeux en X
     c.fillStyle = `rgba(255,42,26,${hurt * .5})`;
     c.beginPath(); c.arc(0, -49, 14, 0, 7); c.fill();
@@ -86,8 +130,10 @@ function drawCharacter(c, o) {
   if (L.weapon) {
     c.fillStyle = '#4a3222'; c.fillRect(-2, -10, 4, 14);
     c.fillStyle = L.trim; c.fillRect(-8, -13, 16, 4);
+    c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
     c.fillStyle = L.weapon; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1;
     c.beginPath(); c.moveTo(-4, -13); c.lineTo(-4, -42); c.lineTo(0, -50); c.lineTo(4, -42); c.lineTo(4, -13); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-2, -40, 2, 24);
   }
   c.fillStyle = '#f1c39b'; c.beginPath(); c.arc(0, 0, 5.5, 0, 7); c.fill();
   c.restore(); c.restore();

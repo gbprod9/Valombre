@@ -74,6 +74,10 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
 .lead{margin:0;font-size:15px}
 #toasts{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;z-index:4;width:90%}
 #toasts div{background:#000d;border:1px solid var(--gold);border-radius:20px;padding:7px 14px;font-size:13px;text-align:center}
+.field{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.field input{font:500 15px var(--body);color:var(--ink);background:#0008;border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px;user-select:text;-webkit-user-select:text}
+.field input:focus-visible{outline:2px solid var(--gem);outline-offset:1px}
+.error{color:#ff8d82;font-size:13px;margin:0}
 #levelup{position:absolute;left:50%;top:22%;transform:translate(-50%,0);text-align:center;pointer-events:none;opacity:0;z-index:5;display:grid;gap:2px;width:90%}
 #levelup b{font:700 34px var(--display);color:var(--gold);text-shadow:0 0 18px #e9b949aa,0 2px 3px #000}
 #levelup span{font-weight:700;text-shadow:0 1px 3px #000}
@@ -82,4 +86,39 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
 @keyframes lv{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}12%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-25px)}}
 #hint{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:20px;padding:7px 14px;font-size:12px;pointer-events:none;width:max-content;max-width:90%;text-align:center}
 @media (prefers-reduced-motion:reduce){#levelup.on{animation-duration:2s}}
+/* ---- HUD Stardew (hud.js) : cadre bois/parchemin, portrait, PV, XP, hotbar.
+   L'ancien bloc #stats est masqué : le HUD affiche les mêmes infos. ---- */
+#stats{display:none}
+#quest{top:150px}
+#toasts,#hint{bottom:calc(132px + env(safe-area-inset-bottom))}
+#hud-star{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left));z-index:3;display:flex;gap:10px;align-items:center;
+  background:linear-gradient(#3a2c17,#241c10);border:2px solid #8a6a3f;border-radius:12px;padding:8px 12px 8px 8px;
+  box-shadow:0 3px 10px #0009,inset 0 0 0 1px #5d3d20;pointer-events:none}
+#hud-portrait{width:56px;height:56px;flex:none;background:#1d2a1c;border:2px solid #5d3d20;border-radius:8px;image-rendering:pixelated}
+.hud-col{display:grid;gap:5px;width:168px}
+.hud-name{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
+.hud-name b{font-family:var(--display);color:#ffe9a6}
+.hud-name span{color:var(--dim);font-size:11px}
+.hud-bar{position:relative;height:18px;background:#000a;border:1px solid #5d3d20;border-radius:5px;overflow:hidden}
+.hud-bar i{position:absolute;inset:0 auto 0 0;transition:width .2s}
+.hud-hp i{background:linear-gradient(#e5564a,#a3231a)}
+.hud-xp{height:14px}
+.hud-xp i{background:#6fbf5a}
+.hud-bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+.hud-money{display:flex;gap:6px}
+.hud-money span{display:flex;align-items:center;gap:5px;background:#0006;border:1px solid #5d3d20;border-radius:6px;padding:2px 7px;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+#hotbar{position:absolute;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;z-index:3;width:max-content;max-width:calc(100% - 16px)}
+.hslot{position:relative;width:46px;height:46px;flex:none;padding:0;background:linear-gradient(#3a2c17,#241c10);border:2px solid #8a6a3f;border-radius:9px;cursor:pointer;box-shadow:0 2px 6px #0009;display:grid;place-items:center}
+.hslot canvas{width:36px;height:36px;image-rendering:pixelated;pointer-events:none}
+.hslot .cnt{position:absolute;right:2px;bottom:0;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+.hslot.equipped{border-color:#ffd257;box-shadow:0 0 8px #ffd25766,0 2px 6px #0009}
+.hslot.empty{opacity:.75}
+.hslot:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:520px){
+  .hud-col{width:132px}
+  #hud-portrait{width:46px;height:46px}
+  .hslot{width:40px;height:40px}
+  .hslot canvas{width:32px;height:32px}
+  #quest{top:132px}
+}
 [hidden]{display:none!important}

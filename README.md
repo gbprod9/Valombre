@@ -1,6 +1,6 @@
 # Valombre — RPG 2D
 
-**Valombre** est un prototype de RPG 2D en français, inspiré de RuneScape. Coupe du bois, mine du minerai, forge tes armes à l'enclume, combats des monstres et suis une chaîne de 14 quêtes jusqu'au Spectre des Profondeurs — pendant que 10 joueurs simulés farment et discutent autour de toi.
+**Valombre** est un prototype de RPG 2D en français, inspiré de RuneScape. Coupe du bois, mine du minerai, forge tes armes à l'enclume, combats des monstres et suis une chaîne de 20 quêtes jusqu'au Roi des Glaces — pendant que 10 joueurs simulés farment et discutent autour de toi.
 
 ## Jouer
 
@@ -12,11 +12,13 @@
 ## Le jeu
 
 - **Récolte et artisanat :** coupe du bois, mine du cuivre, forge des épées et des armures à l'enclume (recettes, niveaux requis)
-- **Combat :** gluants, loups, squelettes… et le boss final, le dragon **Ignarok** (niveau 18, 1 600 PV) dans la Crypte
-- **14 quêtes :** de la première bûche au Spectre des Profondeurs, gardien des Mines, avec 8 000 pièces d'or à la clé
+- **Combat :** gluants, loups, squelettes… et le boss final, le **Roi des Glaces** (niveau 29, 4 500 PV) dans les Cimes Gelées, après le dragon **Ignarok** (niveau 18, 1 600 PV) dans la Crypte
+- **20 quêtes :** de la première bûche au Roi des Glaces, souverain des Cimes Gelées, avec 15 000 pièces d'or à la clé
 - **Monde vivant :** 10 joueurs simulés (bots) qui farment, combattent et discutent
 - **Deux nouvelles zones :** la **Forêt Sombre** (à l'est — bois sombre, loups d'ombre, tréants) et les **Mines Profondes** (au sud — obsidienne, golems, chauves-souris géantes, mini-boss Spectre). Parle à **Sylvain le Rôdeur** pour t'y retrouver.
+- **Deux zones v4, à l'est :** les **Cimes Gelées** (au sud de la Forêt Sombre — bois givré, glace éternelle, loups de givre, yétis, boss final le Roi des Glaces) et le **Marais des Brumes** (au sud des Cimes — bois de brume, cristal de brume, feux follets anciens, hydres). Parle à **Nils le Guide**, au sud des Cimes Gelées, pour t'y retrouver.
 - **Équipement d'obsidienne :** lame, armure et heaume forgés à partir des nouvelles ressources, plus l'élixir sombre
+- **Équipement de cristal (tier 5) :** Lame du Roi des Glaces, Armure et Heaume de cristal, forgés à partir du cristal de brume et du bois givré, plus l'élixir royal (320 PV)
 - **Boutique cosmétique :** skins, auras, traînées, effets de level-up et de critiques, familiers, packs thématiques — en gemmes. Tout ce qui s'achète est visible en jeu : le skin change le personnage, l'aura l'entoure, la traînée laisse des particules derrière lui, le familier le suit.
 - **Bonus quotidien :** +150 gemmes une fois par jour
 - **Sauvegarde automatique** en localStorage (progression conservée dans le navigateur)

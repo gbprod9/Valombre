@@ -21,7 +21,9 @@ const Shop = {
   unequip(slot) { delete Game.state.cosmetics[slot]; Game.persist(); Bus.emit('change'); },
   async buyGems(packId) {
     const r = await PaymentService.purchase(packId);
-    if (r.ok) { Game.state.gems += r.gems; Game.persist(); Bus.emit('change'); }
+    // En mode Stripe, purchase() redirige vers Checkout : les gemmes ne sont
+    // creditees que par le webhook serveur, jamais ici (pas de double credit).
+    if (r.ok && !r.redirect) { Game.state.gems += r.gems; Game.persist(); Bus.emit('change'); }
     return r;
   },
 };

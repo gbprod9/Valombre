@@ -1,0 +1,1 @@
+{"dependencies":{},"description":"Serveur Valombre v4 : comptes joueurs, sauvegardes SQLite, paiements Stripe en mode test uniquement.","engines":{"node":">=24"},"license":"UNLICENSED","main":"index.js","name":"valombre-server","private":true,"scripts":{"start":"node index.js","test":"node --test test.js"},"version":"4.0.0"}

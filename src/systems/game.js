@@ -210,7 +210,7 @@ const Game = {
     if (p.path.length) return;
     if (d > TILE * 1.9) { this.action = null; return; }
     p.dir = t.x > p.x ? 1 : -1;
-    if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
+    if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.id === 'guide' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
     if (!t.alive) { this.action = null; return; }
     const def = t.def, lv = this.level(def.skill);
     if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }

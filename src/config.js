@@ -23,21 +23,30 @@ const ITEMS = {
   obsidian:{ name: 'Obsidienne', type: 'res', color: '#2b2b3a', sell: 60 },
   essence: { name: 'Essence d\'ombre', type: 'res', color: '#b36bff', sell: 50 },
   spectral:{ name: 'Coeur spectral', type: 'res', color: '#e4c6ff', sell: 800 },
+  frostwood:{ name: 'Bois givré', type: 'res', color: '#bcd9e8', sell: 70 },
+  ice:     { name: 'Glace éternelle', type: 'res', color: '#8fe3ff', sell: 85 },
+  mistwood:{ name: 'Bois de brume', type: 'res', color: '#7a9a6a', sell: 95 },
+  crystal: { name: 'Cristal de brume', type: 'res', color: '#9a7fe0', sell: 120 },
+  frostcrown:{ name: 'Couronne du Roi des Glaces', type: 'res', color: '#ffd257', sell: 1500 },
   potion:  { name: 'Potion', type: 'use', color: '#ff5d73', heal: 45, sell: 10 },
   elixir:  { name: 'Élixir', type: 'use', color: '#ffb02e', heal: 140, sell: 40 },
   darkelixir: { name: 'Élixir sombre', type: 'use', color: '#b36bff', heal: 200, sell: 90 },
+  royalelixir: { name: 'Élixir royal', type: 'use', color: '#8fe3ff', heal: 320, sell: 180 },
   sword1:  { name: 'Épée de cuivre', type: 'equip', slot: 'weapon', atk: 7, color: '#d9793a', sell: 30 },
   sword2:  { name: 'Épée de fer', type: 'equip', slot: 'weapon', atk: 15, color: '#c9d2da', sell: 110 },
   sword3:  { name: 'Lame de mithril', type: 'equip', slot: 'weapon', atk: 28, color: '#4fd1c5', sell: 400 },
   sword4:  { name: 'Lame d\'obsidienne', type: 'equip', slot: 'weapon', atk: 42, color: '#3a3a55', sell: 900 },
+  sword5:  { name: 'Lame du Roi des Glaces', type: 'equip', slot: 'weapon', atk: 58, color: '#8fe3ff', sell: 1800 },
   armor1:  { name: 'Plastron de cuivre', type: 'equip', slot: 'body', def: 3, color: '#c46f36', sell: 40 },
   armor2:  { name: 'Armure de fer', type: 'equip', slot: 'body', def: 7, color: '#97a3ad', sell: 150 },
   armor3:  { name: 'Armure de mithril', type: 'equip', slot: 'body', def: 13, color: '#3ba99f', sell: 500 },
   armor4:  { name: 'Armure d\'obsidienne', type: 'equip', slot: 'body', def: 18, color: '#2f2f42', sell: 1100 },
+  armor5:  { name: 'Armure de cristal', type: 'equip', slot: 'body', def: 24, color: '#9a7fe0', sell: 2200 },
   helm1:   { name: 'Casque de cuivre', type: 'equip', slot: 'head', def: 2, color: '#d9793a', sell: 25 },
   helm2:   { name: 'Heaume de fer', type: 'equip', slot: 'head', def: 4, color: '#aab4bd', sell: 100 },
   helm3:   { name: 'Heaume de mithril', type: 'equip', slot: 'head', def: 8, color: '#4fd1c5', sell: 350 },
   helm4:   { name: 'Heaume d\'obsidienne', type: 'equip', slot: 'head', def: 11, color: '#3a3a55', sell: 750 },
+  helm5:   { name: 'Heaume de cristal', type: 'equip', slot: 'head', def: 15, color: '#9a7fe0', sell: 1500 },
 };
 
 const RECIPES = [
@@ -56,6 +65,10 @@ const RECIPES = [
   { out: 'sword4', lvl: 12, xp: 1600, in: { obsidian: 8, darkwood: 5 } },
   { out: 'helm4',  lvl: 12, xp: 1400, in: { obsidian: 8, bone: 4 } },
   { out: 'armor4', lvl: 13, xp: 2000, in: { obsidian: 12, darkwood: 6 } },
+  { out: 'royalelixir', lvl: 14, xp: 500, in: { ice: 3, crystal: 2, gel: 2 } },
+  { out: 'sword5', lvl: 15, xp: 2600, in: { crystal: 6, frostwood: 5, obsidian: 4 } },
+  { out: 'helm5', lvl: 15, xp: 2200, in: { crystal: 6, mistwood: 4, bone: 4 } },
+  { out: 'armor5', lvl: 16, xp: 3000, in: { crystal: 10, mistwood: 6, obsidian: 4 } },
 ];
 
 const NODES = {
@@ -67,6 +80,10 @@ const NODES = {
   iron:    { name: 'Filon de fer', skill: 'mining', lvl: 5, xp: 70, item: 'iron', time: 2.1, respawn: 11, kind: 'rock', color: '#dfe7ee' },
   mithril: { name: 'Filon de mithril', skill: 'mining', lvl: 10, xp: 160, item: 'mithril', time: 2.7, respawn: 16, kind: 'rock', color: '#4fd1c5' },
   obsidian:{ name: 'Filon d\'obsidienne', skill: 'mining', lvl: 13, xp: 260, item: 'obsidian', time: 3.2, respawn: 18, kind: 'rock', color: '#2b2b3a' },
+  frostwood:{ name: 'Pin givré', skill: 'wood', lvl: 14, xp: 300, item: 'frostwood', time: 3.4, respawn: 20, kind: 'tree', color: '#bcd9e8' },
+  ice:     { name: 'Filon de glace éternelle', skill: 'mining', lvl: 15, xp: 340, item: 'ice', time: 3.5, respawn: 20, kind: 'rock', color: '#8fe3ff' },
+  mistwood:{ name: 'Saule brumeux', skill: 'wood', lvl: 16, xp: 370, item: 'mistwood', time: 3.6, respawn: 20, kind: 'tree', color: '#7a9a6a' },
+  crystal: { name: 'Filon de cristal de brume', skill: 'mining', lvl: 17, xp: 410, item: 'crystal', time: 3.8, respawn: 22, kind: 'rock', color: '#9a7fe0' },
 };
 
 const MOBS = {
@@ -79,6 +96,11 @@ const MOBS = {
   golem:    { name: 'Golem de pierre', lvl: 16, hp: 700, atk: 38, xp: 700, gold: [120, 220], respawn: 14, size: 1.4, drops: [['obsidian', .8], ['iron', .5]] },
   wraith:   { name: 'Spectre des Profondeurs', lvl: 20, hp: 2400, atk: 52, xp: 5000, gold: [1500, 2500], respawn: 90, size: 1.8, boss: true, drops: [['spectral', 1], ['elixir', 2]] },
   dragon:   { name: 'Ignarok', lvl: 18, hp: 1600, atk: 44, xp: 3000, gold: [800, 1400], respawn: 60, size: 2.3, boss: true, drops: [['scale', 1], ['elixir', 1]] },
+  frostwolf:{ name: 'Loup de givre', lvl: 21, hp: 950, atk: 55, xp: 1000, gold: [160, 300], respawn: 12, size: 1.1, drops: [['fur', .7], ['ice', .4]] },
+  yeti:     { name: 'Yéti des cimes', lvl: 23, hp: 1250, atk: 62, xp: 1300, gold: [200, 360], respawn: 14, size: 1.5, drops: [['frostwood', .9], ['ice', .5]] },
+  wisp:     { name: 'Feu follet ancien', lvl: 24, hp: 1350, atk: 65, xp: 1450, gold: [220, 400], respawn: 13, size: 1, drops: [['essence', .7], ['crystal', .5]] },
+  hydra:    { name: 'Hydre des brumes', lvl: 26, hp: 1800, atk: 72, xp: 1800, gold: [280, 500], respawn: 15, size: 1.6, drops: [['crystal', .8], ['mistwood', .6]] },
+  frostking:{ name: 'Le Roi des Glaces', lvl: 29, hp: 4500, atk: 78, xp: 12000, gold: [4000, 6000], respawn: 120, size: 2.3, boss: true, drops: [['frostcrown', 1], ['crystal', 3], ['royalelixir', 1]] },
 };
 
 const QUESTS = [
@@ -96,6 +118,12 @@ const QUESTS = [
   { text: 'Vaincs 8 tréants sombres dans la Forêt Sombre', ev: 'kill:treant', n: 8, gold: 1500, target: 'treant' },
   { text: 'Vaincs 6 golems de pierre dans les Mines Profondes', ev: 'kill:golem', n: 6, gold: 2000, target: 'golem' },
   { text: 'Abats le Spectre des Profondeurs, gardien des Mines', ev: 'kill:wraith', n: 1, gold: 8000, target: 'wraith' },
+  { text: 'Coupe 5 bois givrés dans les Cimes Gelées (à l\'est, au sud de la Forêt Sombre)', ev: 'get:frostwood', n: 5, gold: 1000, target: 'frostwood' },
+  { text: 'Mine 5 cristaux de brume dans le Marais des Brumes (à l\'est, au sud des Cimes Gelées)', ev: 'get:crystal', n: 5, gold: 1500, target: 'crystal' },
+  { text: 'Forge une Lame du Roi des Glaces à l\'enclume', ev: 'craft:sword5', n: 1, gold: 2500, target: 'anvil' },
+  { text: 'Vaincs 6 yétis des cimes dans les Cimes Gelées', ev: 'kill:yeti', n: 6, gold: 3000, target: 'yeti' },
+  { text: 'Vaincs 5 hydres des brumes dans le Marais des Brumes', ev: 'kill:hydra', n: 5, gold: 4000, target: 'hydra' },
+  { text: 'Abats le Roi des Glaces, souverain des Cimes Gelées', ev: 'kill:frostking', n: 1, gold: 15000, target: 'frostking' },
 ];
 
 // ---------- Cosmétiques (aucune stat : jamais pay-to-win) ----------

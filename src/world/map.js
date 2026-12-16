@@ -1,6 +1,6 @@
 // Carte en tuiles + collisions + pathfinding A*.
-const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6, DARKFOREST: 7, DEEPSTONE: 8 };
-const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f', '#22391e', '#5c5346'];
+const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6, DARKFOREST: 7, DEEPSTONE: 8, SNOW: 9, MARSH: 10 };
+const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f', '#22391e', '#5c5346', '#d3e5ef', '#54684f'];
 const WorldMap = {
   W: 80, H: 58, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
   zones: [
@@ -11,6 +11,8 @@ const WorldMap = {
     { name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
     { name: 'Forêt Sombre', x: 64, y: 1, w: 16, h: 25 },
     { name: 'Mines Profondes', x: 2, y: 50, w: 78, h: 8 },
+    { name: 'Cimes Gelées', x: 62, y: 26, w: 18, h: 11 },
+    { name: 'Marais des Brumes', x: 62, y: 38, w: 18, h: 12 },
   ],
   zoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); },
   build() {
@@ -86,6 +88,75 @@ const WorldMap = {
     spawns('bat', 8, 5, 51, 70, 6);
     spawns('golem', 7, 5, 51, 70, 6);
     spawns('wraith', 1, 74, 53, 3, 3);
+    // ---- Nouvelles zones v4 : Cimes Gelées (x62-79, y26-36) et Marais des
+    // Brumes (x62-79, y38-49). Région intérieure vide du monde d'origine :
+    // aucune coordonnée existante n'est décalée, W/H inchangés (80x58), et
+    // tout est ajouté APRÈS les placements déterministes d'origine, donc
+    // la graine 7 donne les mêmes NPC, spawns et nodes qu'en v3.
+    // Sols neufs, puis chemins d'accès : le sentier vertical x71-72 descend
+    // de la Forêt Sombre jusqu'au Marais, et le sentier y37 relie les deux
+    // nouvelles zones d'est en ouest (il rejoint le chemin y24-25 par le
+    // sentier vertical).
+    fill(62, 26, 18, 11, G.SNOW);
+    fill(62, 38, 18, 12, G.MARSH);
+    fill(71, 25, 2, 25, G.PATH);
+    fill(62, 37, 18, 1, G.PATH);
+    // PNJ guide des nouvelles zones. Id 'guide' : game.js runAction ne
+    // connaît que elder/merchant/ranger, donc le clic est inerte en v4
+    // (aucun plantage : le PNJ n'a pas de champ alive, l'action est
+    // simplement annulée) ; l'agent UI doit ajouter 'guide' à la liste
+    // blanche de runAction et un v_guide() dans ui.js pour activer son
+    // dialogue, comme Sylvain le Rôdeur pour les zones v3.
+    this.npcs.push({ id: 'guide', name: 'Nils le Guide', tx: 69, ty: 36, color: '#7ab8d9' });
+    const guide = this.npcs[this.npcs.length - 1];
+    guide.x = (guide.tx + .5) * TILE; guide.y = (guide.ty + .5) * TILE;
+    this.solid[guide.ty * W + guide.tx] = 1;
+    scatterNodes('frostwood', 12, 63, 27, 16, 9);
+    scatterNodes('ice', 10, 63, 27, 16, 9);
+    scatterNodes('mistwood', 12, 63, 39, 16, 9);
+    scatterNodes('crystal', 10, 63, 39, 16, 9);
+    spawns('frostwolf', 8, 63, 27, 16, 9);
+    spawns('yeti', 6, 63, 27, 16, 9);
+    spawns('wisp', 7, 63, 39, 16, 9);
+    spawns('hydra', 6, 63, 39, 16, 9);
+    spawns('frostking', 1, 75, 28, 2, 2);
+    // Décor des nouvelles zones (types déjà connus du moteur : tuft, flower, pebble).
+    for (let k = 0; k < 50; k++) {
+      const tx = 62 + Math.floor(R() * 18), ty = 26 + Math.floor(R() * 24);
+      if (this.solid[ty * W + tx] || this.tiles[ty * W + tx] === G.PATH) continue;
+      const t = this.tiles[ty * W + tx];
+      this.props.push({ type: t === G.SNOW ? (R() < .5 ? 'tuft' : 'pebble') : (R() < .5 ? 'flower' : 'tuft'), x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
+    }
+    // ---- Enclos du village (v4, décoratif) : clôtures en bois + animaux.
+    // Cases d'herbe libres du village, hors chemins, maisons, PNJ et nodes.
+    // Les clôtures sont solides sur leur propre emprise uniquement ; les
+    // animaux ne sont pas solides et n'ont aucune mécanique (pas
+    // d'interaction, pas de récolte, pas de combat). Aucune coordonnée
+    // existante n'est déplacée : tout est ajouté en fin de build().
+    const fenceAt = (tx, ty, o) => {
+      if (this.solid[ty * W + tx] || this.tiles[ty * W + tx] === G.PATH) return;
+      this.props.push({ type: 'fence', tx, ty, o, x: (tx + .5) * TILE, y: (ty + .5) * TILE, seed: R() });
+      this.solid[ty * W + tx] = 1;
+    };
+    const pen = (x0, y0, x1, y1, gapX) => {
+      for (let x = x0; x <= x1; x++) {
+        if (x !== gapX) fenceAt(x, y0, x === x0 || x === x1 ? 'c' : 'h');
+        fenceAt(x, y1, x === x0 || x === x1 ? 'c' : 'h');
+      }
+      for (let y = y0 + 1; y < y1; y++) { fenceAt(x0, y, 'v'); fenceAt(x1, y, 'v'); }
+    };
+    pen(24, 30, 27, 32, 25); // enclos 1 : vache + mouton
+    pen(33, 29, 36, 31, 34); // enclos 2 : cochon + poule
+    const animal = (kind, tx, ty) => {
+      this.props.push({ type: 'animal', kind, x: (tx + .5) * TILE, y: (ty + .5) * TILE, seed: R() });
+    };
+    animal('cow', 25, 31); animal('sheep', 26, 31);
+    animal('pig', 34, 30); animal('chicken', 35, 30);
+    // Nettoie le petit décor (touffes, fleurs, cailloux) tombé sous une
+    // clôture ou un animal, pour un rendu propre.
+    const occupied = new Set();
+    for (const p of this.props) if (p.type === 'fence' || p.type === 'animal') occupied.add(Math.floor(p.y / TILE) * W + Math.floor(p.x / TILE));
+    this.props = this.props.filter(p => !(p.type === 'tuft' || p.type === 'flower' || p.type === 'pebble') || !occupied.has(Math.floor(p.y / TILE) * W + Math.floor(p.x / TILE)));
   },
   setGate(open) {
     this.gate.open = open;

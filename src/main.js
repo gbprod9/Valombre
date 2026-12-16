@@ -1,6 +1,32 @@
 // Point d'entrée : entrées utilisateur + boucle de jeu.
 (async () => {
   await Game.init();
+  // Retour de Stripe Checkout : recharger la sauvegarde serveur (les gemmes
+  // sont creditees par le webhook, avec un court delai possible). Fait AVANT
+  // le bonus quotidien et la boucle de sauvegarde, pour ne pas ecraser le
+  // credit du webhook avec l'ancienne sauvegarde locale.
+  const params = new URLSearchParams(location.search);
+  if (params.get('checkout') === 'success') {
+    const before = Game.state.gems;
+    let serverSave = null;
+    for (let i = 0; i < 8; i++) {
+      serverSave = await SaveService.reloadFromServer();
+      if (serverSave && serverSave.gems > before) break;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    if (serverSave) {
+      Object.assign(Game.state, Game.sanitize(serverSave));
+      Game.player.x = Game.state.x; Game.player.y = Game.state.y;
+      Bus.emit('change');
+      if (Game.state.gems > before) {
+        setTimeout(() => Bus.emit('toast', `Paiement confirmé : +${Game.state.gems - before} gemmes`), 700);
+      }
+    }
+    history.replaceState(null, '', location.pathname);
+  } else if (params.get('checkout') === 'cancelled') {
+    setTimeout(() => Bus.emit('toast', 'Paiement annulé : aucune gemme débitée.'), 700);
+    history.replaceState(null, '', location.pathname);
+  }
   UI.init();
   Game.dailyBonus();
   if (!Game.hadSave) setTimeout(() => Bus.emit('toast', 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.'), 700);
