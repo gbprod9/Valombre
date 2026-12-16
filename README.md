@@ -1,0 +1,52 @@
+# Valombre — RPG 2D
+
+**Valombre** est un prototype de RPG 2D en français, inspiré de RuneScape. Coupe du bois, mine du minerai, forge tes armes à l'enclume, combats des monstres et suis une chaîne de 8 quêtes jusqu'au dragon boss Ignarok — pendant que 9 joueurs simulés farment et discutent autour de toi.
+
+## Jouer
+
+- **En ligne :** https://gbprod9.github.io/Valombre/ (une fois GitHub Pages activé)
+- **Sur itch.io :** https://gbprod9.itch.io/valombre
+- **En local :** ouvrir `index.html` (ou `dist/valombre.html`) dans un navigateur. Aucune installation.
+- Générer la version en un seul fichier : `node build.js`
+
+## Le jeu
+
+- **Récolte et artisanat :** coupe du bois, mine du cuivre, forge des épées et des armures à l'enclume (recettes, niveaux requis)
+- **Combat :** gluants, loups, squelettes… et le boss final, le dragon **Ignarok** (niveau 18, 1 600 PV) dans la Crypte
+- **8 quêtes :** de la première bûche au dragon, avec 5 000 pièces d'or à la clé
+- **Monde vivant :** 9 joueurs simulés (bots) qui farment, combattent et discutent
+- **Boutique cosmétique :** skins, auras, traînées, effets de level-up et de critiques, familiers, packs thématiques — en gemmes
+- **Bonus quotidien :** +150 gemmes une fois par jour
+- **Sauvegarde automatique** en localStorage (progression conservée dans le navigateur)
+
+## Contrôles
+
+| Action | Touches |
+|---|---|
+| Se déplacer | WASD ou flèches |
+| Interagir / récolter / attaquer | Clic de souris |
+
+## Paiements simulés
+
+La boutique affiche des prix en gemmes, mais **aucun argent réel ne bouge** : les achats sont simulés, les gemmes sont gagnées en jouant (quêtes, bonus quotidien). Pour encaisser pour vrai, il faudra des comptes côté serveur et Stripe — voir la feuille de route ci-dessous.
+
+## Où modifier quoi
+
+| Besoin | Fichier |
+|---|---|
+| Items, recettes, monstres, quêtes, cosmétiques, prix | `src/config.js` |
+| Carte, zones, spawns, pathfinding | `src/world/map.js` |
+| XP, inventaire, récolte, combat, quêtes | `src/systems/game.js` |
+| Monstres (IA) / joueurs simulés | `src/entities/actor.js`, `src/entities/bots.js` |
+| Dessin des persos, skins, familiers | `src/render/character.js` |
+| Particules, auras de level up, critiques | `src/render/fx.js` |
+| Menus, boutique, garde-robe | `src/ui/ui.js`, `css/style.css` |
+| Sauvegarde (localStorage -> API) | `src/services/save.js` |
+| Paiement (simulé -> Stripe) | `src/services/payments.js` |
+
+## Feuille de route technique
+
+1. **Comptes + BDD** : remplacer `SaveService.load/save` par des appels à ton API (déjà async).
+2. **Serveur autoritaire** : déplacer `game.js` (XP, loot, combat) et `shop.js` (gemmes, possessions) côté serveur. Le client envoie des intentions, le serveur valide. À faire AVANT d'accepter de l'argent.
+3. **Multijoueur** : remplacer `BotManager` par un gestionnaire WebSocket qui alimente la même liste `actors`.
+4. **Stripe** : `PaymentService.purchase` appelle ton serveur (Checkout Session) ; les gemmes ne sont créditées que par le webhook signé `checkout.session.completed`, de façon idempotente.

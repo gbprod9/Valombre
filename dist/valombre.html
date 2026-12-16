@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valombre</title>
+<meta name="claude:search" content="Valombre est un prototype de jeu RPG 2D en français, inspiré de RuneScape, jouable au clic, au clavier ou au toucher. On coupe du bois, on mine, on forge, on combat des monstres et on essaie une boutique cosmétique simulée avec gemmes, skins, auras et familiers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@700&display=swap">
+<style>
+/* HUD plein écran, un seul thème sombre "taverne" assumé */
+:root{color-scheme:dark;--bg:#16120d;--panel:#211b13f2;--line:#4b3d27;--ink:#f3ead7;--dim:#b7a98c;--gold:#e9b949;--gem:#b36bff;
+  --display:'Cinzel',Georgia,serif;--body:'Alegreya Sans',system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:15px/1.35 var(--body)}
+#app{position:relative;width:100%;height:100%;min-height:420px;overflow:hidden}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#stats{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left));display:grid;gap:6px;width:min(190px,48%);pointer-events:none}
+#hp{position:relative;height:22px;background:#000a;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#e5564a,#a3231a);transition:width .2s}
+#hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.money{display:flex;gap:6px}
+.money span{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.coin{width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:inset -2px -2px 0 #9c7419}
+.gem{display:inline-block;width:11px;height:11px;background:var(--gem);transform:rotate(45deg);border-radius:2px;box-shadow:inset -3px -3px 0 #6c3bb5;flex:none}
+.gem.big{width:26px;height:26px;margin:0 8px}
+#map{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right));width:min(152px,36%);pointer-events:none}
+#minimap{width:100%;display:block;border:2px solid var(--line);border-radius:8px;image-rendering:pixelated}
+#zone{font-family:var(--display);font-size:11px;text-align:center;margin-top:4px;text-shadow:0 1px 3px #000}
+#quest{position:absolute;top:84px;left:max(10px,env(safe-area-inset-left));width:min(220px,56%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;pointer-events:none}
+#quest small{display:block;color:var(--gold);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+#dock{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;width:max-content;max-width:calc(100% - 16px);z-index:3}
+button{font:700 13px var(--body);color:#1d1507;background:var(--gold);border:0;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:38px}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button:disabled{opacity:.38;cursor:default}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
+#dock button{background:var(--panel);color:var(--ink);border:1px solid var(--line);min-height:46px;padding:6px clamp(6px,1.8vw,14px);font-size:clamp(11px,2.9vw,13px)}
+#dock button.shop{background:linear-gradient(#8c4ee0,#5b2aa0);border-color:#b36bff}
+#dock button.heal{background:#6d1d22;border-color:#a3433f}
+#panel{position:absolute;z-index:2;right:10px;top:10px;bottom:calc(66px + env(safe-area-inset-bottom));width:min(370px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column}
+#panel header{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line)}
+#panel h2{font:700 18px var(--display);margin:0;color:var(--gold)}
+#panel-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+#panel-body>*{flex:none}
+#panel h3{font:700 13px var(--display);margin:6px 0 0;color:var(--dim)}
+.list{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:10px;background:#0004;border:1px solid var(--line);border-radius:10px;padding:8px}
+.row>div{flex:1;min-width:0}
+.row small,.pack small,.gempack small{display:block;color:var(--dim);font-size:12px}
+.row.locked{opacity:.5}.row.done{opacity:.6}.row.done b{text-decoration:line-through}
+.ico{width:36px;height:36px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:19px;color:var(--c);background:#0008;border:1px solid var(--c)}
+.ico.off{border:1px dashed var(--line)}
+.skill{background:#0004;border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px}
+.sk-top{display:flex;justify-content:space-between}.sk-top em{font-style:normal;color:var(--gold);font-weight:700}
+.skill small{color:var(--dim);font-size:12px}
+.meter{height:9px;background:#0009;border-radius:6px;overflow:hidden}.meter i{display:block;height:100%}
+.stage{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 80%,#4a3b21,#0d0a06 75%);border:1px solid var(--line);border-radius:12px}
+.stats{display:flex;gap:8px}.stats span{flex:1;text-align:center;background:#0004;border-radius:8px;padding:6px;font-size:12px;color:var(--dim)}
+.stats b{display:block;font-size:18px;color:var(--ink)}
+.wide{width:100%}
+.seg,.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.tabs button{background:transparent;color:var(--dim);border:1px solid var(--line);min-height:34px;padding:6px 10px}
+.seg button{flex:1}
+.seg button.on,.tabs button.on{background:#3b2a58;color:#fff;border-color:var(--gem)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:12px;border:1px solid var(--r);background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--r) 22%,transparent),#0006 75%);min-width:0}
+.card b{font-size:13px;text-align:center}
+.card>button,.card .confirm{width:100%}
+.card canvas,.pack canvas{max-width:100%}
+.confirm{display:grid;gap:5px}
+.buy{display:flex;align-items:center;justify-content:center;gap:9px}
+.pack{display:grid;gap:7px;justify-items:center;text-align:center;border:1px solid var(--gem);border-radius:14px;padding:10px;background:radial-gradient(ellipse at 50% 30%,#3b2a58,#0006 80%)}
+.pack b{font:700 15px var(--display)}
+.pack button,.pack .confirm{width:100%}
+.owned{color:#8be08f;font-size:13px}
+.gempack{position:relative;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;border:1px solid var(--gem);border-radius:12px;padding:14px 10px 10px;background:#0005}
+.gempack button{grid-column:1/-1}
+.gempack i{position:absolute;top:-8px;right:12px;background:var(--gem);color:#fff;font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;text-transform:uppercase;letter-spacing:.06em}
+.note,.empty{color:var(--dim);font-size:13px;margin:0}
+.lead{margin:0;font-size:15px}
+#toasts{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none;z-index:4;width:90%}
+#toasts div{background:#000d;border:1px solid var(--gold);border-radius:20px;padding:7px 14px;font-size:13px;text-align:center}
+#levelup{position:absolute;left:50%;top:22%;transform:translate(-50%,0);text-align:center;pointer-events:none;opacity:0;z-index:5;display:grid;gap:2px;width:90%}
+#levelup b{font:700 34px var(--display);color:var(--gold);text-shadow:0 0 18px #e9b949aa,0 2px 3px #000}
+#levelup span{font-weight:700;text-shadow:0 1px 3px #000}
+#levelup i{font-style:normal;font-size:13px;color:#b9ffb0;text-shadow:0 1px 3px #000}
+#levelup.on{animation:lv 3s ease-out}
+@keyframes lv{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}12%,75%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-25px)}}
+#hint{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:20px;padding:7px 14px;font-size:12px;pointer-events:none;width:max-content;max-width:90%;text-align:center}
+@media (prefers-reduced-motion:reduce){#levelup.on{animation-duration:2s}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="stats">
+    <div id="hp"><i></i><span></span></div>
+    <div class="money"><span><i class="coin"></i><b id="gold"></b></span><span><i class="gem"></i><b id="gems"></b></span></div>
+  </div>
+  <div id="quest"></div>
+  <div id="map"><canvas id="minimap"></canvas><div id="zone"></div></div>
+  <div id="levelup"></div>
+  <div id="toasts"></div>
+  <div id="hint">Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.</div>
+  <div id="panel" hidden>
+    <header><h2 id="panel-title"></h2><button class="ghost" data-a="close">Fermer</button></header>
+    <div id="panel-body"></div>
+  </div>
+  <nav id="dock">
+    <button class="heal" data-a="quickheal">Soin (<b id="potions"></b>)</button>
+    <button data-a="open" data-id="bag">Sac</button>
+    <button data-a="open" data-id="skills">Skills</button>
+    <button data-a="open" data-id="profile">Perso</button>
+    <button data-a="open" data-id="wardrobe">Garde-robe</button>
+    <button class="shop" data-a="open" data-id="shop">Boutique</button>
+  </nav>
+</div>
+<script>
+// Toutes les données de jeu. Ajouter un item, un monstre ou une recette = éditer ce fichier.
+const TILE = 40, ISO_Y = 0.78;
+
+const SKILLS = {
+  wood:   { name: 'Bûcheronnage', short: 'Bois',   color: '#6fbf5a' },
+  mining: { name: 'Minage',       short: 'Mine',   color: '#d99a4e' },
+  combat: { name: 'Combat',       short: 'Combat', color: '#e05a4f' },
+  smith:  { name: 'Forge',        short: 'Forge',  color: '#5aa7d9' },
+};
+
+const ITEMS = {
+  wood:    { name: 'Bûches', type: 'res', color: '#9b6b3a', sell: 3 },
+  oak:     { name: 'Chêne', type: 'res', color: '#c89b4f', sell: 9 },
+  magic:   { name: 'Bois magique', type: 'res', color: '#8f7ae5', sell: 28 },
+  copper:  { name: 'Cuivre', type: 'res', color: '#d9793a', sell: 4 },
+  iron:    { name: 'Fer', type: 'res', color: '#aab4bd', sell: 12 },
+  mithril: { name: 'Mithril', type: 'res', color: '#4fd1c5', sell: 35 },
+  gel:     { name: 'Gelée', type: 'res', color: '#7ee07a', sell: 5 },
+  fur:     { name: 'Fourrure', type: 'res', color: '#b8a58f', sell: 14 },
+  bone:    { name: 'Os', type: 'res', color: '#e8e2cf', sell: 30 },
+  scale:   { name: 'Écaille de dragon', type: 'res', color: '#e0453a', sell: 250 },
+  potion:  { name: 'Potion', type: 'use', color: '#ff5d73', heal: 45, sell: 10 },
+  elixir:  { name: 'Élixir', type: 'use', color: '#ffb02e', heal: 140, sell: 40 },
+  sword1:  { name: 'Épée de cuivre', type: 'equip', slot: 'weapon', atk: 7, color: '#d9793a', sell: 30 },
+  sword2:  { name: 'Épée de fer', type: 'equip', slot: 'weapon', atk: 15, color: '#c9d2da', sell: 110 },
+  sword3:  { name: 'Lame de mithril', type: 'equip', slot: 'weapon', atk: 28, color: '#4fd1c5', sell: 400 },
+  armor1:  { name: 'Plastron de cuivre', type: 'equip', slot: 'body', def: 3, color: '#c46f36', sell: 40 },
+  armor2:  { name: 'Armure de fer', type: 'equip', slot: 'body', def: 7, color: '#97a3ad', sell: 150 },
+  armor3:  { name: 'Armure de mithril', type: 'equip', slot: 'body', def: 13, color: '#3ba99f', sell: 500 },
+  helm1:   { name: 'Casque de cuivre', type: 'equip', slot: 'head', def: 2, color: '#d9793a', sell: 25 },
+  helm2:   { name: 'Heaume de fer', type: 'equip', slot: 'head', def: 4, color: '#aab4bd', sell: 100 },
+  helm3:   { name: 'Heaume de mithril', type: 'equip', slot: 'head', def: 8, color: '#4fd1c5', sell: 350 },
+};
+
+const RECIPES = [
+  { out: 'potion', lvl: 1,  xp: 18,  in: { gel: 2 } },
+  { out: 'sword1', lvl: 1,  xp: 60,  in: { copper: 3, wood: 3 } },
+  { out: 'helm1',  lvl: 2,  xp: 70,  in: { copper: 4 } },
+  { out: 'armor1', lvl: 3,  xp: 110, in: { copper: 7, wood: 2 } },
+  { out: 'sword2', lvl: 5,  xp: 230, in: { iron: 5, oak: 3 } },
+  { out: 'helm2',  lvl: 6,  xp: 240, in: { iron: 6, fur: 2 } },
+  { out: 'armor2', lvl: 7,  xp: 380, in: { iron: 10, fur: 4 } },
+  { out: 'elixir', lvl: 8,  xp: 120, in: { gel: 4, bone: 1 } },
+  { out: 'sword3', lvl: 10, xp: 800, in: { mithril: 7, magic: 4 } },
+  { out: 'helm3',  lvl: 11, xp: 800, in: { mithril: 8, bone: 3 } },
+  { out: 'armor3', lvl: 12, xp: 1200, in: { mithril: 14, bone: 6 } },
+];
+
+const NODES = {
+  tree:    { name: 'Arbre', skill: 'wood', lvl: 1, xp: 25, item: 'wood', time: 1.5, respawn: 7, kind: 'tree', color: '#3f8f3a' },
+  oak:     { name: 'Chêne', skill: 'wood', lvl: 5, xp: 60, item: 'oak', time: 2.0, respawn: 11, kind: 'tree', color: '#a3a832' },
+  magic:   { name: 'Arbre magique', skill: 'wood', lvl: 10, xp: 140, item: 'magic', time: 2.6, respawn: 16, kind: 'tree', color: '#7b5fe0' },
+  copper:  { name: 'Filon de cuivre', skill: 'mining', lvl: 1, xp: 28, item: 'copper', time: 1.6, respawn: 7, kind: 'rock', color: '#d9793a' },
+  iron:    { name: 'Filon de fer', skill: 'mining', lvl: 5, xp: 70, item: 'iron', time: 2.1, respawn: 11, kind: 'rock', color: '#dfe7ee' },
+  mithril: { name: 'Filon de mithril', skill: 'mining', lvl: 10, xp: 160, item: 'mithril', time: 2.7, respawn: 16, kind: 'rock', color: '#4fd1c5' },
+};
+
+const MOBS = {
+  slime:    { name: 'Gluant', lvl: 1, hp: 28, atk: 4, xp: 32, gold: [3, 9], respawn: 6, size: 1, drops: [['gel', .85], ['potion', .15]] },
+  wolf:     { name: 'Loup', lvl: 5, hp: 95, atk: 12, xp: 95, gold: [12, 28], respawn: 9, size: 1.1, drops: [['fur', .8], ['potion', .25]] },
+  skeleton: { name: 'Squelette', lvl: 10, hp: 240, atk: 25, xp: 260, gold: [40, 85], respawn: 12, size: 1.1, drops: [['bone', .8], ['elixir', .15]] },
+  dragon:   { name: 'Ignarok', lvl: 18, hp: 1600, atk: 44, xp: 3000, gold: [800, 1400], respawn: 60, size: 2.3, boss: true, drops: [['scale', 1], ['elixir', 1]] },
+};
+
+const QUESTS = [
+  { text: 'Coupe 3 bûches dans la forêt (au nord)', ev: 'get:wood', n: 3, gold: 40, target: 'tree' },
+  { text: 'Mine 3 cuivres à la mine (à l\'est)', ev: 'get:copper', n: 3, gold: 60, target: 'copper' },
+  { text: 'Forge une épée de cuivre à l\'enclume', ev: 'craft:sword1', n: 1, gold: 80, target: 'anvil' },
+  { text: 'Équipe ton épée (menu Sac)', ev: 'equip:weapon', n: 1, gold: 50 },
+  { text: 'Terrasse 5 gluants (au sud)', ev: 'kill:slime', n: 5, gold: 150, target: 'slime' },
+  { text: 'Vaincs 6 loups', ev: 'kill:wolf', n: 6, gold: 400, target: 'wolf' },
+  { text: 'Atteins Combat 10 pour ouvrir la Crypte', ev: 'level:combat', n: 10, gold: 700, target: 'gate' },
+  { text: 'Abats Ignarok, le dragon de la Crypte', ev: 'kill:dragon', n: 1, gold: 5000, target: 'dragon' },
+];
+
+// ---------- Cosmétiques (aucune stat : jamais pay-to-win) ----------
+const COSMETIC_SLOTS = {
+  skin: 'Tenues', aura: 'Auras', trail: 'Traînées', levelfx: 'Level up', critfx: 'Critiques', pet: 'Familiers',
+};
+const RARITY = { rare: '#4f9dff', epic: '#b36bff', legend: '#ffb02e' };
+const COSMETICS = {
+  skin_royal:    { slot: 'skin', name: 'Noble écarlate', price: 450, rarity: 'rare', look: { body: '#a8233b', trim: '#f2d27a', head: '#f2d27a', hat: 'crown', cape: '#6e1026', weapon: '#f2d27a' } },
+  skin_obsidian: { slot: 'skin', name: 'Chevalier d\'obsidienne', price: 1200, rarity: 'epic', look: { body: '#211b2e', trim: '#b36bff', head: '#2d2540', hat: 'helm', cape: '#4a2175', weapon: '#b36bff', eyes: '#e4c6ff' } },
+  skin_miner:    { slot: 'skin', name: 'Mineur doré', price: 900, rarity: 'epic', look: { body: '#e6a817', trim: '#7a4d05', head: '#ffd257', hat: 'lamp', weapon: '#ffe58a' } },
+  skin_dragon:   { slot: 'skin', name: 'Seigneur dragon', price: 2400, rarity: 'legend', look: { body: '#9e1f16', trim: '#ffb02e', head: '#741009', hat: 'horns', cape: '#e0453a', weapon: '#ff7a1a', eyes: '#ffe14d' } },
+  aura_frost:    { slot: 'aura', name: 'Aura de givre', price: 500, rarity: 'rare', color: '#8fe3ff' },
+  aura_void:     { slot: 'aura', name: 'Aura du néant', price: 900, rarity: 'epic', color: '#b36bff' },
+  aura_gold:     { slot: 'aura', name: 'Poussière d\'or', price: 800, rarity: 'epic', color: '#ffd257' },
+  aura_flame:    { slot: 'aura', name: 'Brasier', price: 1500, rarity: 'legend', color: '#ff6a1a' },
+  trail_flowers: { slot: 'trail', name: 'Pas fleuris', price: 350, rarity: 'rare', colors: ['#ff8fb8', '#fff27a', '#c7ff8a'] },
+  trail_crystal: { slot: 'trail', name: 'Éclats d\'obsidienne', price: 600, rarity: 'epic', colors: ['#b36bff', '#6c3bb5'] },
+  trail_gold:    { slot: 'trail', name: 'Pas dorés', price: 500, rarity: 'epic', colors: ['#ffd257', '#e6a817'] },
+  trail_embers:  { slot: 'trail', name: 'Pas de braise', price: 900, rarity: 'legend', colors: ['#ff3b1a', '#ffb02e'] },
+  lvl_fireworks: { slot: 'levelfx', name: 'Feux d\'artifice', price: 600, rarity: 'epic', colors: ['#ff5d73', '#ffd257', '#4fd1c5', '#b36bff'] },
+  lvl_dragon:    { slot: 'levelfx', name: 'Colonne de feu', price: 1100, rarity: 'legend', colors: ['#ff3b1a', '#ff7a1a', '#ffd257'] },
+  crit_bolt:     { slot: 'critfx', name: 'Foudre violette', price: 550, rarity: 'epic', colors: ['#e4c6ff', '#b36bff'] },
+  crit_coins:    { slot: 'critfx', name: 'Pluie de pépites', price: 450, rarity: 'rare', colors: ['#ffd257', '#e6a817'] },
+  crit_dragon:   { slot: 'critfx', name: 'Souffle du dragon', price: 1000, rarity: 'legend', colors: ['#ff3b1a', '#ffb02e'] },
+  pet_cat:       { slot: 'pet', name: 'Minou', price: 400, rarity: 'rare', kind: 'cat', color: '#f09a3e' },
+  pet_wisp:      { slot: 'pet', name: 'Feu follet', price: 750, rarity: 'epic', kind: 'wisp', color: '#b36bff' },
+  pet_golem:     { slot: 'pet', name: 'Golem pépite', price: 950, rarity: 'epic', kind: 'golem', color: '#ffd257' },
+  pet_dragon:    { slot: 'pet', name: 'Dragonnet', price: 2000, rarity: 'legend', kind: 'dragon', color: '#e0453a' },
+};
+const THEME_PACKS = [
+  { id: 'pack_obsidian', name: 'Pack Chevalier d\'Obsidienne', price: 2100, items: ['skin_obsidian', 'aura_void', 'trail_crystal', 'crit_bolt', 'pet_wisp'] },
+  { id: 'pack_miner', name: 'Pack Mineur Doré', price: 2300, items: ['skin_miner', 'aura_gold', 'trail_gold', 'crit_coins', 'pet_golem'] },
+  { id: 'pack_dragon', name: 'Pack Dragon', price: 5500, items: ['skin_dragon', 'aura_flame', 'trail_embers', 'lvl_dragon', 'crit_dragon', 'pet_dragon'] },
+];
+const GEM_PACKS = [
+  { id: 'gems_starter', name: 'Pack Débutant', gems: 1200, price: '3,99 $' },
+  { id: 'gems_adventurer', name: 'Pack Aventurier', gems: 4000, price: '9,99 $', tag: 'Populaire' },
+  { id: 'gems_legend', name: 'Pack Légendaire', gems: 12000, price: '24,99 $', tag: 'Meilleure valeur' },
+];
+</script>
+<script>
+// Bus d'événements : les systèmes émettent, l'UI et les quêtes écoutent.
+const Bus = {
+  h: {},
+  on(ev, fn) { (this.h[ev] ||= []).push(fn); },
+  emit(ev, data) { (this.h[ev] || []).forEach(fn => fn(data)); },
+};
+const rand = (a, b) => a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+</script>
+<script>
+// Persistance. Interface async : à remplacer par des appels API (comptes + BDD) sans toucher au reste.
+const SaveService = {
+  KEY: 'valombre_save_v1',
+  async load() {
+    try { return JSON.parse(localStorage.getItem(this.KEY)); } catch { return null; }
+  },
+  async save(data) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(data)); } catch {}
+  },
+  async clear() { try { localStorage.removeItem(this.KEY); } catch {} },
+};
+</script>
+<script>
+// Paiement simulé. Pour Stripe : remplacer purchase() par un appel à ton serveur qui crée
+// une Checkout Session, puis créditer les gemmes UNIQUEMENT depuis le webhook côté serveur.
+const PaymentService = {
+  async purchase(packId) {
+    const pack = GEM_PACKS.find(p => p.id === packId);
+    if (!pack) throw new Error('Pack inconnu');
+    await new Promise(r => setTimeout(r, 900));
+    return { ok: true, gems: pack.gems, simulated: true };
+  },
+};
+</script>
+<script>
+// Portefeuille + possession des cosmétiques. Deviendra côté serveur (autoritaire) en prod.
+const Shop = {
+  owns: id => Game.state.owned.includes(id),
+  packPrice(p) {
+    const missing = p.items.filter(id => !this.owns(id));
+    const full = p.items.reduce((s, id) => s + COSMETICS[id].price, 0);
+    const miss = missing.reduce((s, id) => s + COSMETICS[id].price, 0);
+    return Math.round(p.price * miss / full);
+  },
+  buy(ids, price) {
+    const s = Game.state;
+    ids = ids.filter(id => COSMETICS[id]);
+    if (!ids.length || ids.every(id => this.owns(id))) return false;
+    if (s.gems < price) return false;
+    s.gems -= price;
+    ids.forEach(id => { if (!this.owns(id)) s.owned.push(id); this.equip(id); });
+    Game.persist(); Bus.emit('change');
+    return true;
+  },
+  equip(id) { const c = COSMETICS[id]; if (!c) return; Game.state.cosmetics[c.slot] = id; Game.persist(); Bus.emit('change'); },
+  unequip(slot) { delete Game.state.cosmetics[slot]; Game.persist(); Bus.emit('change'); },
+  async buyGems(packId) {
+    const r = await PaymentService.purchase(packId);
+    if (r.ok) { Game.state.gems += r.gems; Game.persist(); Bus.emit('change'); }
+    return r;
+  },
+};
+</script>
+<script>
+// Carte en tuiles + collisions + pathfinding A*.
+const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6 };
+const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f'];
+const WorldMap = {
+  W: 64, H: 50, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
+  zones: [
+    { name: 'Village de Valombre', x: 20, y: 17, w: 20, h: 14 },
+    { name: 'Forêt des Murmures', x: 3, y: 2, w: 58, h: 14 },
+    { name: 'Mine de Roc-Gris', x: 43, y: 16, w: 19, h: 17 },
+    { name: 'Landes sauvages', x: 3, y: 33, w: 39, h: 15 },
+    { name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
+  ],
+  zoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); },
+  build() {
+    let seed = 7;
+    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const { W, H } = this;
+    this.tiles = new Uint8Array(W * H); this.solid = new Uint8Array(W * H);
+    const fill = (x0, y0, w, h, t) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.tiles[y * W + x] = t; };
+    fill(0, 0, W, H, G.GRASS);
+    fill(2, 1, 60, 15, G.FOREST);
+    fill(43, 16, 19, 17, G.STONE);
+    fill(2, 33, 41, 16, G.DIRT);
+    fill(45, 36, 17, 12, G.CRYPT);
+    fill(30, 6, 2, 36, G.PATH); fill(12, 24, 42, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
+    fill(26, 21, 10, 8, G.PATH);
+    for (let y = 19; y < 32; y++) for (let x = 3; x < 17; x++)
+      if (((x - 10) / 6) ** 2 + ((y - 25) / 4.5) ** 2 < 1 && this.tiles[y * W + x] !== G.PATH) { this.tiles[y * W + x] = G.WATER; this.solid[y * W + x] = 1; }
+    for (let x = 0; x < W; x++) this.solid[x] = this.solid[(H - 1) * W + x] = 1;
+    for (let y = 0; y < H; y++) this.solid[y * W] = this.solid[y * W + W - 1] = 1;
+    const used = (x, y) => this.solid[y * W + x] || this.tiles[y * W + x] === G.PATH;
+    const prop = (type, tx, ty, o = {}) => { this.props.push({ type, tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, ...o }); this.solid[ty * W + tx] = 1; };
+    // maisons
+    [[21, 18, '#a8433a'], [36, 18, '#3f6e9e'], [21, 28, '#8a6a2f'], [37, 28, '#6a4b8a']].forEach(([x, y, c]) => {
+      this.props.push({ type: 'house', x: (x + 1.5) * TILE, y: (y + 2) * TILE, color: c });
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) this.solid[(y + j) * W + x + i] = 1;
+    });
+    prop('anvil', 34, 23); prop('fountain', 28, 22);
+    this.npcs.push({ id: 'elder', name: 'Aldric l\'Ancien', tx: 28, ty: 27, color: '#d8d0c0' });
+    this.npcs.push({ id: 'merchant', name: 'Mira la Marchande', tx: 35, ty: 27, color: '#3f9e7a' });
+    this.npcs.forEach(n => { n.x = (n.tx + .5) * TILE; n.y = (n.ty + .5) * TILE; this.solid[n.ty * W + n.tx] = 1; });
+    // mur de la crypte + porte
+    for (let y = 35; y < H; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
+    for (let x = 44; x < W - 1; x++) prop('wall', x, 35);
+    this.gate = { x: 44 * TILE + 20, y: 42 * TILE, open: false };
+    this.setGate(false);
+    const scatterNodes = (type, n, x0, y0, w, h) => {
+      for (let k = 0, tries = 0; k < n && tries < 900; tries++) {
+        const tx = x0 + Math.floor(R() * w), ty = y0 + Math.floor(R() * h);
+        if (used(tx, ty) || used(tx - 1, ty) || used(tx + 1, ty)) continue;
+        this.nodes.push({ type, def: NODES[type], tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, alive: true, t: 0, seed: R() });
+        this.solid[ty * W + tx] = 1; k++;
+      }
+    };
+    scatterNodes('tree', 34, 15, 8, 34, 8);
+    scatterNodes('oak', 20, 3, 2, 26, 8);
+    scatterNodes('magic', 12, 42, 2, 19, 9);
+    scatterNodes('copper', 16, 44, 17, 9, 15);
+    scatterNodes('iron', 13, 52, 17, 6, 15);
+    scatterNodes('mithril', 9, 57, 17, 5, 15);
+    const spawns = (type, n, x0, y0, w, h) => {
+      for (let k = 0; k < n;) { const tx = x0 + Math.floor(R() * w), ty = y0 + Math.floor(R() * h);
+        if (this.solid[ty * W + tx]) continue; this.mobSpawns.push({ type, tx, ty }); k++; }
+    };
+    spawns('slime', 12, 22, 34, 19, 7);
+    spawns('wolf', 10, 4, 37, 22, 10);
+    spawns('skeleton', 8, 46, 37, 10, 10);
+    spawns('dragon', 1, 58, 43, 2, 2);
+    for (let k = 0; k < 260; k++) {
+      const tx = 1 + Math.floor(R() * (W - 2)), ty = 1 + Math.floor(R() * (H - 2)), t = this.tiles[ty * W + tx];
+      if (this.solid[ty * W + tx] || t === G.PATH) continue;
+      this.props.push({ type: t === G.STONE || t === G.CRYPT ? 'pebble' : R() < .3 ? 'flower' : 'tuft', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
+    }
+  },
+  setGate(open) {
+    this.gate.open = open;
+    for (const y of [41, 42]) this.solid[y * this.W + 44] = open ? 0 : 1;
+  },
+  isSolidPx(x, y) {
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    return tx < 0 || ty < 0 || tx >= this.W || ty >= this.H || this.solid[ty * this.W + tx];
+  },
+  // A* 8 directions ; si la cible est solide, s'arrête sur une case voisine.
+  findPath(sx, sy, gx, gy) {
+    const { W, H } = this, s = Math.floor(sy / TILE) * W + Math.floor(sx / TILE);
+    const tx = Math.floor(gx / TILE), ty = Math.floor(gy / TILE), goal = ty * W + tx;
+    const blocked = this.solid[goal];
+    const done = i => blocked ? Math.max(Math.abs(i % W - tx), Math.abs((i / W | 0) - ty)) <= 1 : i === goal;
+    const came = new Int32Array(W * H).fill(-1), cost = new Float32Array(W * H).fill(1e9);
+    const heap = [[0, s]]; cost[s] = 0; came[s] = s;
+    const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i, a = 2 * i + 1, b = a + 1;
+      if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b;
+      if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    while (heap.length) {
+      const [, c] = pop();
+      if (done(c)) {
+        const path = []; for (let i = c; i !== s; i = came[i]) path.push({ x: (i % W + .5) * TILE, y: ((i / W | 0) + .5) * TILE });
+        return path.reverse();
+      }
+      const cx = c % W, cy = c / W | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = cx + dx, ny = cy + dy, n = ny * W + nx;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || this.solid[n]) continue;
+        if (dx && dy && (this.solid[cy * W + nx] || this.solid[ny * W + cx])) continue;
+        const nc = cost[c] + (dx && dy ? 1.414 : 1);
+        if (nc < cost[n]) { cost[n] = nc; came[n] = c; push([nc + Math.hypot(nx - tx, ny - ty), n]); }
+      }
+    }
+    return null;
+  },
+};
+</script>
+<script>
+// Acteur mobile générique (joueur, bot, monstre).
+class Actor {
+  constructor(x, y, speed) {
+    Object.assign(this, { x, y, speed, path: [], dir: 1, moving: false, walk: 0, swing: 0, cd: 0 });
+  }
+  moveBy(dx, dy) {
+    const r = 9;
+    const free = (x, y) => !WorldMap.isSolidPx(x - r, y - 4) && !WorldMap.isSolidPx(x + r, y - 4) && !WorldMap.isSolidPx(x - r, y + 8) && !WorldMap.isSolidPx(x + r, y + 8);
+    const stuck = !free(this.x, this.y);
+    if (stuck || free(this.x + dx, this.y)) this.x += dx;
+    if (stuck || free(this.x, this.y + dy)) this.y += dy;
+    if (Math.abs(dx) > .05) this.dir = dx > 0 ? 1 : -1;
+  }
+  followPath(dt) {
+    if (!this.path.length) return false;
+    const p = this.path[0], d = Math.hypot(p.x - this.x, p.y - this.y), step = this.speed * dt;
+    if (Math.abs(p.x - this.x) > 2) this.dir = p.x > this.x ? 1 : -1;
+    if (d <= step) { this.x = p.x; this.y = p.y; this.path.shift(); }
+    else { this.x += (p.x - this.x) / d * step; this.y += (p.y - this.y) / d * step; }
+    return true;
+  }
+  goTo(x, y) { this.path = WorldMap.findPath(this.x, this.y, x, y) || []; }
+  animate(dt) {
+    if (this.moving) this.walk += dt * 10;
+    this.swing = Math.max(0, this.swing - dt * 3);
+    this.cd = Math.max(0, this.cd - dt);
+  }
+}
+class Mob extends Actor {
+  constructor(sp) {
+    const d = MOBS[sp.type];
+    super((sp.tx + .5) * TILE, (sp.ty + .5) * TILE, d.boss ? 70 : 85);
+    Object.assign(this, { kind: 'mob', type: sp.type, def: d, home: { x: this.x, y: this.y }, hp: d.hp, alive: true, t: rand(0, 3), target: null, flash: 0 });
+  }
+  update(dt) {
+    this.animate(dt); this.flash = Math.max(0, this.flash - dt);
+    if (!this.alive) { this.t -= dt; if (this.t <= 0) { Object.assign(this, { alive: true, hp: this.def.hp, x: this.home.x, y: this.home.y, target: null }); } return; }
+    this.moving = false;
+    const tg = this.target;
+    if (tg) {
+      if (dist(this, this.home) > 330 || (tg.isPlayer && tg.hp <= 0)) { this.target = null; this.hp = this.def.hp; return; }
+      const reach = 34 + 14 * this.def.size, d = dist(this, tg);
+      if (d > reach) { this.moveBy((tg.x - this.x) / d * this.speed * dt, (tg.y - this.y) / d * this.speed * dt); this.moving = true; }
+      else if (this.cd <= 0) { this.cd = 1.5; this.swing = 1; if (tg.isPlayer) Game.hurtPlayer(this); }
+      return;
+    }
+    this.t -= dt;
+    if (this.t <= 0) { this.t = rand(2, 5); this.wander = { x: this.home.x + rand(-70, 70), y: this.home.y + rand(-70, 70) }; }
+    if (this.wander && dist(this, this.wander) > 4) {
+      const d = dist(this, this.wander);
+      this.moveBy((this.wander.x - this.x) / d * 35 * dt, (this.wander.y - this.y) / d * 35 * dt); this.moving = true;
+    }
+  }
+}
+</script>
+<script>
+// Joueurs simulés. Pour le multijoueur : remplacer BotManager par un NetManager (WebSocket)
+// qui remplit la même liste `actors` avec { x, y, name, cosmetics, gear, ... }.
+const BotManager = {
+  actors: [],
+  lines: ['gz !', 'qqn vend du fer ?', 'lvl up enfin', 'ce loup m\'a eu', 'joli dragonnet', 'on fait la crypte ?', 'je farm le cuivre', 'salut', 'trop beau ce skin', 'encore 2 niveaux'],
+  init() {
+    const defs = [
+      ['xX_Kael_Xx', 'wood', { skin: 'skin_royal', pet: 'pet_cat', trail: 'trail_flowers' }],
+      ['BucheronMTL', 'wood', {}],
+      ['Zoé_la_fée', 'wood', { aura: 'aura_frost', pet: 'pet_wisp' }],
+      ['Pioche99', 'mining', { skin: 'skin_miner', pet: 'pet_golem' }],
+      ['TiGuy', 'mining', { trail: 'trail_gold' }],
+      ['Morgane', 'combat', { skin: 'skin_obsidian', aura: 'aura_void' }],
+      ['NoobSlayer', 'combat', {}],
+      ['DracoQc', 'wander', { skin: 'skin_dragon', aura: 'aura_flame', pet: 'pet_dragon', trail: 'trail_embers' }],
+      ['Léo', 'wander', { pet: 'pet_cat' }],
+    ];
+    this.actors = defs.map(([name, job, cosmetics], i) => {
+      let p = { x: (28 + i % 5) * TILE, y: 25 * TILE };
+      if (job === 'wood') { const n = pick(WorldMap.nodes.filter(n => n.type === 'tree')); if (n) p = { x: n.x, y: 16.5 * TILE }; }
+      if (job === 'mining') p = { x: (41 + i % 2) * TILE, y: 25 * TILE };
+      if (job === 'combat') p = { x: (30 + i % 3) * TILE, y: 35 * TILE };
+      const b = new Actor(p.x, p.y, rand(95, 130));
+      return Object.assign(b, { kind: 'bot', name, job, cosmetics, t: rand(0, 2), task: null, say: null, sayT: 0, origin: { ...p },
+        gear: { weapon: pick(['sword1', 'sword2', 'sword3']), body: pick(['armor1', 'armor2', null]), head: pick(['helm1', null]) } });
+    });
+  },
+  update(dt) {
+    for (const b of this.actors) {
+      b.animate(dt);
+      b.sayT -= dt;
+      if (b.sayT <= 0) { b.sayT = rand(7, 22); if (b.say) b.say = null; else if (Math.random() < .55) { b.say = pick(this.lines); b.sayT = 3; } }
+      b.moving = b.followPath(dt);
+      if (b.moving) continue;
+      b.t -= dt;
+      const tk = b.task;
+      if (tk) {
+        const ok = tk.alive && dist(b, tk) < 90;
+        // Ne vole pas la cible du joueur : s'il combat ce monstre ou récolte ce nœud, le bot passe son chemin.
+        if (!ok || b.t <= -9 || (Game.action && Game.action.t === tk)) { b.task = null; b.t = rand(.5, 2); continue; }
+        b.dir = tk.x > b.x ? 1 : -1;
+        if (b.cd <= 0) { b.cd = 1.2; b.swing = 1;
+          if (tk.kind === 'mob') { tk.hp -= tk.def.hp / 5; tk.flash = .15; tk.target = b;
+            if (tk.hp <= 0) { tk.alive = false; tk.t = tk.def.respawn; b.task = null; } }
+        }
+        if (tk.kind !== 'mob' && b.t <= -rand(3, 6)) { tk.alive = false; tk.t = tk.def.respawn; b.task = null; }
+        continue;
+      }
+      if (b.t > 0) continue;
+      let pool = [];
+      if (b.job === 'wood') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'tree');
+      if (b.job === 'mining') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'copper');
+      if (b.job === 'combat') pool = Game.mobs.filter(m => m.alive && m.type === 'slime' && !m.target);
+      if (pool.length) {
+        pool.sort((a, c) => dist(b, a) - dist(b, c));
+        const n = pool[randi(0, Math.min(3, pool.length - 1))];
+        b.goTo(n.x, n.y);
+        if (b.path.length || dist(b, n) < 90) { b.task = n; b.t = 0; } else b.t = 2;
+      } else {
+        b.goTo(b.origin.x + rand(-260, 260), b.origin.y + rand(-160, 160)); b.t = rand(1.5, 4);
+      }
+    }
+  },
+};
+</script>
+<script>
+// Logique de jeu : état, XP, inventaire, récolte, forge, combat, quêtes. Aucun dessin ici.
+const xpFor = lvl => Math.round(55 * Math.pow(lvl - 1, 1.75));
+const Game = {
+  state: null, player: null, mobs: [], action: null, keys: {},
+  fresh() {
+    return { x: 31 * TILE, y: 26.5 * TILE, hp: 100, gold: 25, gems: 600,
+      xp: { wood: 0, mining: 0, combat: 0, smith: 0 }, inv: { potion: 3 },
+      gear: { weapon: null, body: null, head: null }, owned: [], cosmetics: {}, quest: 0, qn: 0, lastDaily: null };
+  },
+  // Une sauvegarde corrompue ou trafiquée ne doit jamais casser le jeu :
+  // chaque champ est validé, le reste reprend la valeur par défaut.
+  sanitize(saved) {
+    const f = this.fresh(), s = saved && typeof saved === 'object' ? saved : {};
+    const num = (v, d, min = 0) => Number.isFinite(v) ? Math.max(min, Math.floor(v)) : d;
+    const out = { ...f };
+    out.gold = num(s.gold, f.gold);
+    out.gems = num(s.gems, f.gems);
+    out.x = Number.isFinite(s.x) ? Math.min(Math.max(s.x, TILE), (WorldMap.W - 1) * TILE) : f.x;
+    out.y = Number.isFinite(s.y) ? Math.min(Math.max(s.y, TILE), (WorldMap.H - 1) * TILE) : f.y;
+    out.hp = Number.isFinite(s.hp) ? s.hp : f.hp;
+    out.xp = {};
+    for (const k of Object.keys(SKILLS)) out.xp[k] = num(s.xp && s.xp[k], 0);
+    out.inv = {};
+    if (s.inv && typeof s.inv === 'object') for (const [k, v] of Object.entries(s.inv))
+      if (ITEMS[k] && Number.isFinite(v) && v > 0) out.inv[k] = Math.floor(v);
+    out.gear = { weapon: null, body: null, head: null };
+    if (s.gear && typeof s.gear === 'object') for (const slot of ['weapon', 'body', 'head']) {
+      const id = s.gear[slot];
+      if (id && ITEMS[id] && ITEMS[id].type === 'equip' && ITEMS[id].slot === slot) out.gear[slot] = id;
+    }
+    out.owned = Array.isArray(s.owned) ? s.owned.filter(id => COSMETICS[id]) : [];
+    out.cosmetics = {};
+    if (s.cosmetics && typeof s.cosmetics === 'object') for (const [slot, id] of Object.entries(s.cosmetics))
+      if (COSMETICS[id] && COSMETICS[id].slot === slot) out.cosmetics[slot] = id;
+    out.quest = Number.isInteger(s.quest) ? Math.min(Math.max(s.quest, 0), QUESTS.length) : 0;
+    const q = QUESTS[out.quest];
+    out.qn = q && Number.isInteger(s.qn) ? Math.min(Math.max(s.qn, 0), q.n - 1) : 0;
+    out.lastDaily = typeof s.lastDaily === 'string' ? s.lastDaily : null;
+    return out;
+  },
+  async init() {
+    const saved = await SaveService.load();
+    this.hadSave = !!(saved && typeof saved === 'object');
+    this.state = this.sanitize(saved);
+    this.state.hp = Math.min(Math.max(this.state.hp, 1), this.maxHp());
+    WorldMap.build();
+    this.mobs = WorldMap.mobSpawns.map(s => new Mob(s));
+    this.player = Object.assign(new Actor(this.state.x, this.state.y, 175), { kind: 'player', isPlayer: true });
+    Object.defineProperty(this.player, 'hp', { get: () => this.state.hp });
+    WorldMap.setGate(this.level('combat') >= 10);
+    BotManager.init();
+  },
+  persist() {
+    if (this.resetting) return;
+    this.state.x = this.player.x; this.state.y = this.player.y;
+    SaveService.save(this.state);
+  },
+  // Bonus de connexion quotidien : +150 gemmes, une fois par jour calendaire.
+  dailyBonus() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.state.lastDaily === today) return false;
+    this.state.lastDaily = today;
+    this.state.gems += 150;
+    Bus.emit('toast', 'Bonus du jour : +150 gemmes');
+    this.persist(); Bus.emit('change');
+    return true;
+  },
+  level(sk) { let l = 1; while (l < 99 && this.state.xp[sk] >= xpFor(l + 1)) l++; return l; },
+  maxHp() { return 100 + (this.level('combat') - 1) * 16; },
+  atk() { return 5 + this.level('combat') * 2 + (ITEMS[this.state.gear.weapon]?.atk || 0); },
+  def() { return (ITEMS[this.state.gear.body]?.def || 0) + (ITEMS[this.state.gear.head]?.def || 0); },
+  addXp(sk, n) {
+    const before = this.level(sk);
+    this.state.xp[sk] += n;
+    const p = this.player;
+    FX.text(p.x, p.y - 78, `+${n} XP ${SKILLS[sk].short}`, SKILLS[sk].color);
+    const after = this.level(sk);
+    if (after > before) {
+      FX.levelUp(p, this.state.cosmetics.levelfx);
+      if (sk === 'combat') this.state.hp = this.maxHp();
+      const unlocked = [
+        ...Object.values(NODES).filter(d => d.skill === sk && d.lvl > before && d.lvl <= after).map(d => d.name),
+        ...RECIPES.filter(r => sk === 'smith' && r.lvl > before && r.lvl <= after).map(r => ITEMS[r.out].name),
+      ];
+      Bus.emit('levelup', { sk, lvl: after, unlocked });
+      if (sk === 'combat' && after >= 10 && !WorldMap.gate.open) { WorldMap.setGate(true); Bus.emit('toast', 'La porte de la Crypte s\'est ouverte !'); }
+      this.quest('level:' + sk, after, true);
+    }
+    Bus.emit('change');
+  },
+  give(id, n = 1) {
+    this.state.inv[id] = (this.state.inv[id] || 0) + n;
+    this.quest('get:' + id, n);
+    Bus.emit('change');
+  },
+  take(id, n = 1) {
+    const i = this.state.inv; i[id] -= n; if (i[id] <= 0) delete i[id];
+    Bus.emit('change');
+  },
+  quest(ev, n = 1, absolute = false) {
+    const s = this.state, q = QUESTS[s.quest];
+    if (!q || q.ev !== ev) return;
+    s.qn = absolute ? n : s.qn + n;
+    if (s.qn >= q.n) {
+      s.gold += q.gold; s.quest++; s.qn = 0;
+      Bus.emit('toast', `Quête accomplie : +${q.gold} or`);
+      if (s.quest >= QUESTS.length) {
+        Bus.emit('toast', 'Légende de Valombre ! Toutes les quêtes sont terminées.');
+        FX.levelUp(this.player, 'lvl_fireworks');
+      }
+      this.syncQuest();
+    }
+    this.persist(); Bus.emit('change');
+  },
+  syncQuest() {
+    const q = QUESTS[this.state.quest]; if (!q) return;
+    if (q.ev === 'level:combat') this.quest(q.ev, this.level('combat'), true);
+    if (q.ev === 'equip:weapon' && this.state.gear.weapon) this.quest(q.ev);
+    if (q.ev === 'craft:sword1' && (this.state.inv.sword1 || this.state.gear.weapon)) this.quest(q.ev);
+  },
+  equip(id) {
+    const it = ITEMS[id];
+    if (!it || it.type !== 'equip' || !this.state.inv[id]) return;
+    const slot = it.slot, g = this.state.gear;
+    this.take(id);
+    if (g[slot]) this.give(g[slot]);
+    g[slot] = id;
+    this.quest('equip:' + slot);
+    this.persist(); Bus.emit('change');
+  },
+  unequip(slot) {
+    const g = this.state.gear; if (!g[slot]) return;
+    this.give(g[slot]); g[slot] = null; this.persist(); Bus.emit('change');
+  },
+  use(id) {
+    if (!this.state.inv[id]) return Bus.emit('toast', 'Tu n\'en as plus');
+    if (this.state.hp >= this.maxHp()) return Bus.emit('toast', 'Tes PV sont déjà au maximum');
+    this.take(id);
+    this.state.hp = Math.min(this.maxHp(), this.state.hp + ITEMS[id].heal);
+    FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} PV`, '#6dff8b');
+  },
+  craft(r) {
+    if (!r) return;
+    if (this.level('smith') < r.lvl) return;
+    if (!Object.entries(r.in).every(([k, n]) => (this.state.inv[k] || 0) >= n)) return;
+    Object.entries(r.in).forEach(([k, n]) => this.take(k, n));
+    this.give(r.out);
+    this.addXp('smith', r.xp);
+    this.quest('craft:' + r.out);
+    FX.burst(this.player.x, this.player.y - 30, ['#ffd257', '#ff7a1a'], 24);
+    Bus.emit('toast', `Fabriqué : ${ITEMS[r.out].name}`);
+    this.persist();
+  },
+  sell(id) {
+    if (!this.state.inv[id]) return;
+    this.take(id); this.state.gold += ITEMS[id].sell; this.persist(); Bus.emit('change');
+  },
+  buyPotion() {
+    if (this.state.gold < 30) return Bus.emit('toast', 'Il te faut 30 or');
+    this.state.gold -= 30; this.give('potion'); this.persist();
+  },
+  // Clic / tap dans le monde
+  interactAt(wx, wy) {
+    const hit = (o, rx, up, down) => Math.abs(wx - o.x) < rx && wy > o.y - up && wy < o.y + down;
+    let t = this.mobs.find(m => m.alive && hit(m, 28 * m.def.size, 65 * m.def.size, 22));
+    if (!t) t = WorldMap.npcs.find(n => hit(n, 26, 75, 22));
+    if (!t) t = WorldMap.props.find(p => p.type === 'anvil' && hit(p, 30, 55, 24));
+    if (!t) t = WorldMap.nodes.filter(n => n.alive && hit(n, 25, n.def.kind === 'tree' ? 95 : 45, 20)).sort((a, b) => b.y - a.y)[0];
+    this.action = t ? { t, time: 0, repath: 0 } : null;
+    this.player.goTo(t ? t.x : wx, t ? t.y : wy);
+    if (!t) FX.ping(wx, wy);
+  },
+  update(dt) {
+    const p = this.player, k = this.keys;
+    p.animate(dt);
+    let dx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
+    let dy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
+    if (dx || dy) {
+      const l = Math.hypot(dx, dy); p.path = []; this.action = null;
+      p.moveBy(dx / l * p.speed * dt, dy / l * p.speed * dt); p.moving = true;
+    } else p.moving = p.followPath(dt);
+    this.runAction(dt);
+    for (const m of this.mobs) m.update(dt);
+    for (const n of WorldMap.nodes) if (!n.alive) { n.t -= dt; if (n.t <= 0) n.alive = true; }
+    BotManager.update(dt);
+    if (this.state.hp > this.maxHp() * .5) this._lowHp = false;
+    if (!this.mobs.some(m => m.alive && m.target === p)) this.state.hp = Math.min(this.maxHp(), this.state.hp + dt * 2.5);
+  },
+  runAction(dt) {
+    const a = this.action, p = this.player; if (!a) return;
+    const t = a.t, d = dist(p, t);
+    if (t.kind === 'mob') {
+      if (!t.alive) { this.action = null; return; }
+      if (d > 48 + 16 * t.def.size) {
+        a.repath -= dt;
+        if (a.repath <= 0) { a.repath = .4; p.goTo(t.x, t.y); if (!p.path.length) p.path = [{ x: t.x, y: t.y }]; }
+        return;
+      }
+      p.path = []; p.moving = false; p.dir = t.x > p.x ? 1 : -1;
+      if (p.cd <= 0) this.attack(t);
+      return;
+    }
+    if (p.path.length) return;
+    if (d > TILE * 1.9) { this.action = null; return; }
+    p.dir = t.x > p.x ? 1 : -1;
+    if (t.id === 'elder' || t.id === 'merchant' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
+    if (!t.alive) { this.action = null; return; }
+    const def = t.def, lv = this.level(def.skill);
+    if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }
+    a.time += dt * (1 + (lv - 1) * .025);
+    if (p.swing <= 0) { p.swing = 1; FX.burst(t.x, t.y - 30, [def.color], 5); }
+    if (a.time >= def.time) {
+      a.time = 0; this.give(def.item); this.addXp(def.skill, def.xp);
+      FX.text(p.x, p.y - 100, `+1 ${ITEMS[def.item].name}`, '#fff');
+      if (Math.random() < .4) { t.alive = false; t.t = def.respawn; this.action = null; }
+      this.persist();
+    }
+  },
+  attack(m) {
+    const p = this.player; p.cd = .85; p.swing = 1;
+    const crit = Math.random() < .15;
+    const dmg = Math.round(this.atk() * rand(.85, 1.15) * (crit ? 2 : 1));
+    m.hp -= dmg; m.flash = .15; m.target = p;
+    const top = m.y - 55 * m.def.size;
+    FX.text(m.x, top, crit ? `${dmg} !` : `${dmg}`, crit ? '#ffe14d' : '#fff', crit ? 26 : 19);
+    if (crit) FX.crit(m.x, m.y - 30, this.state.cosmetics.critfx);
+    if (m.hp <= 0) {
+      m.alive = false; m.t = m.def.respawn; m.target = null; this.action = null;
+      const g = randi(...m.def.gold); this.state.gold += g;
+      FX.text(m.x, top - 24, `+${g} or`, '#ffd257');
+      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${ITEMS[id].name}`, ITEMS[id].color); } });
+      FX.burst(m.x, m.y - 25, ['#fff', '#ffd257'], 28);
+      this.quest('kill:' + m.type); this.addXp('combat', m.def.xp);
+      // enchaîne sur le prochain monstre du même type à proximité
+      const next = this.mobs.filter(o => o.alive && o.type === m.type && dist(o, p) < 190).sort((x, y) => dist(x, p) - dist(y, p))[0];
+      if (next && !m.def.boss) this.action = { t: next, time: 0, repath: 0 };
+      this.persist();
+    }
+  },
+  hurtPlayer(m) {
+    const dmg = Math.max(1, Math.round(m.def.atk * rand(.8, 1.2) - this.def()));
+    const s = this.state, p = this.player; s.hp -= dmg;
+    FX.text(p.x, p.y - 65, `-${dmg}`, '#ff5d5d');
+    if (s.hp < this.maxHp() * .3 && !this._lowHp) {
+      this._lowHp = true;
+      Bus.emit('toast', (s.inv.potion || s.inv.elixir) ? 'PV faibles ! Utilise une potion (bouton Soin).' : 'PV faibles ! Achète des potions chez Mira, la marchande.');
+    }
+    if (!this.action && !p.path.length && !p.moving) this.action = { t: m, time: 0, repath: 0 };
+    if (s.hp <= 0) {
+      s.hp = this.maxHp(); p.x = 31 * TILE; p.y = 26.5 * TILE; p.path = []; this.action = null;
+      this.mobs.forEach(o => { if (o.target === p) { o.target = null; o.hp = o.def.hp; } });
+      Bus.emit('toast', 'K.O. ! Tu te réveilles au village, sans rien perdre.');
+    }
+  },
+};
+</script>
+<script>
+// Dessin d'un personnage avec équipement + cosmétiques. Partagé par la carte ET les aperçus.
+// Origine (0,0) = pieds du personnage.
+function drawAura(c, id, t, front) {
+  const cos = COSMETICS[id]; if (!cos) return;
+  const col = cos.color;
+  if (!front) {
+    const g = c.createRadialGradient(0, -8, 2, 0, -8, 46);
+    g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00');
+    c.fillStyle = g; c.beginPath(); c.ellipse(0, -10, 46, 52, 0, 0, 7); c.fill();
+    c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = .7;
+    c.beginPath(); c.ellipse(0, 2, 28 + Math.sin(t * 3) * 3, 11, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = t * 1.5 + i * .628, isFront = Math.sin(a) > 0;
+    if (isFront !== front) continue;
+    const rise = (t * .5 + i * .37) % 1;
+    c.globalAlpha = 1 - rise; c.fillStyle = i % 3 ? col : '#fff';
+    c.beginPath(); c.arc(Math.cos(a) * 26, Math.sin(a) * 9 - rise * 62, 2.8 * (1 - rise) + 1, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+function drawCharacter(c, o) {
+  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1 } = o;
+  const skin = COSMETICS[cosmetics.skin]?.look;
+  const L = skin || {
+    body: ITEMS[gear.body]?.color || o.shirt || '#4a6fa5', trim: '#3b2f25',
+    head: ITEMS[gear.head]?.color, hat: gear.head ? 'helm' : null, weapon: ITEMS[gear.weapon]?.color,
+  };
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 2, 16, 6, 0, 0, 7); c.fill();
+  if (cosmetics.aura) drawAura(c, cosmetics.aura, t, false);
+  c.save(); c.scale(dir, 1);
+  const s = moving ? Math.sin(walk) : 0, bob = moving ? Math.abs(s) * 2.5 : Math.sin(t * 2.2);
+  c.translate(0, -bob);
+  if (L.cape) {
+    c.fillStyle = L.cape; c.beginPath(); c.moveTo(-6, -36); c.lineTo(6, -36);
+    c.quadraticCurveTo(2, -10, -8 - (moving ? 12 : 3), -2 + Math.sin(t * 5) * 2);
+    c.lineTo(-22 - (moving ? 8 : 0), -6); c.closePath(); c.fill();
+  }
+  c.fillStyle = L.trim;
+  c.fillRect(-8 + s * 3, -13, 6, 14); c.fillRect(2 - s * 3, -13, 6, 14);
+  c.fillStyle = L.body; c.beginPath(); c.roundRect(-12, -38, 24, 28, 7); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.roundRect(-9, -35, 7, 20, 4); c.fill();
+  c.fillStyle = L.trim; c.fillRect(-12, -18, 24, 4);
+  c.fillStyle = '#f1c39b'; c.beginPath(); c.arc(0, -49, 13, 0, 7); c.fill();
+  if (L.hat === 'helm' || L.hat === 'horns') {
+    c.fillStyle = L.head; c.beginPath(); c.arc(0, -51, 15, Math.PI, 0); c.lineTo(15, -45); c.lineTo(-15, -45); c.fill();
+    c.fillStyle = L.trim; c.fillRect(-15, -48, 30, 3);
+    if (L.hat === 'horns') { c.fillStyle = '#f4e6c1'; for (const k of [-1, 1]) { c.beginPath(); c.moveTo(k * 8, -61); c.quadraticCurveTo(k * 26, -70, k * 20, -86); c.quadraticCurveTo(k * 13, -71, k * 3, -65); c.fill(); } }
+  } else if (L.hat === 'crown') {
+    c.fillStyle = '#5a3418'; c.beginPath(); c.arc(0, -53, 13, Math.PI, 0); c.fill();
+    c.fillStyle = L.head; c.beginPath(); c.moveTo(-13, -56); [[-13, -74], [-6, -64], [0, -77], [6, -64], [13, -74], [13, -56]].forEach(p => c.lineTo(...p)); c.fill();
+  } else if (L.hat === 'lamp') {
+    c.fillStyle = L.head; c.beginPath(); c.arc(0, -53, 15, Math.PI, 0); c.fill(); c.fillRect(-18, -55, 36, 4);
+    const g = c.createRadialGradient(10, -61, 1, 10, -61, 24); g.addColorStop(0, '#fffbe0ee'); g.addColorStop(1, '#fffbe000');
+    c.fillStyle = g; c.beginPath(); c.arc(10, -61, 24, 0, 7); c.fill();
+  } else {
+    c.fillStyle = '#5a3418'; c.beginPath(); c.arc(0, -53, 13.5, Math.PI * .95, Math.PI * 2.05); c.fill();
+  }
+  c.fillStyle = L.eyes || '#221a14';
+  c.beginPath(); c.arc(2, -44, 2.1, 0, 7); c.arc(9, -44, 2.1, 0, 7); c.fill();
+  c.save(); c.translate(13, -27); c.rotate(swing ? -1.6 + (1 - swing) * 2.9 : .35 + s * .25);
+  if (L.weapon) {
+    c.fillStyle = '#4a3222'; c.fillRect(-2, -10, 4, 14);
+    c.fillStyle = L.trim; c.fillRect(-8, -13, 16, 4);
+    c.fillStyle = L.weapon; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(-4, -13); c.lineTo(-4, -42); c.lineTo(0, -50); c.lineTo(4, -42); c.lineTo(4, -13); c.closePath(); c.fill(); c.stroke();
+  }
+  c.fillStyle = '#f1c39b'; c.beginPath(); c.arc(0, 0, 5.5, 0, 7); c.fill();
+  c.restore(); c.restore();
+  if (cosmetics.aura) drawAura(c, cosmetics.aura, t, true);
+}
+function drawPet(c, id, t, dir, moving) {
+  const cos = COSMETICS[id]; if (!cos) return;
+  const { kind, color } = cos;
+  const hop = kind === 'wisp' || kind === 'dragon' ? 26 + Math.sin(t * 3) * 5 : moving ? Math.abs(Math.sin(t * 10)) * 7 : 0;
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 2, 12, 4.5, 0, 0, 7); c.fill();
+  c.save(); c.scale(dir, 1); c.translate(0, -hop);
+  const circ = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const poly = (f, pts) => { c.fillStyle = f; c.beginPath(); pts.forEach(p => c.lineTo(...p)); c.fill(); };
+  if (kind === 'wisp') {
+    const g = c.createRadialGradient(0, -12, 1, 0, -12, 30); g.addColorStop(0, '#fff'); g.addColorStop(.3, color + 'cc'); g.addColorStop(1, color + '00');
+    circ(0, -12, 30, g); circ(3, -14, 2.2, '#2a1540'); circ(-4, -14, 2.2, '#2a1540');
+  } else if (kind === 'golem') {
+    c.fillStyle = '#b98a12'; c.fillRect(-11, -6, 8, 7); c.fillRect(3, -6, 8, 7);
+    c.fillStyle = color; c.beginPath(); c.roundRect(-15, -31, 30, 27, 8); c.fill();
+    circ(-4, -20, 3, '#3a2a00'); circ(7, -20, 3, '#3a2a00'); poly('#fff8cf', [[-8, -31], [-2, -42], [3, -31]]);
+  } else if (kind === 'cat') {
+    c.strokeStyle = color; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -10); c.quadraticCurveTo(-30, -14, -22, -32 + Math.sin(t * 4) * 4); c.stroke();
+    c.fillStyle = color; c.beginPath(); c.ellipse(-3, -9, 15, 10, 0, 0, 7); c.fill();
+    circ(10, -22, 11, color); poly(color, [[1, -28], [3, -41], [10, -31]]); poly(color, [[11, -31], [19, -41], [20, -27]]);
+    circ(8, -23, 2, '#1d2b12'); circ(16, -23, 2, '#1d2b12'); circ(13, -17, 1.8, '#e4677a');
+  } else {
+    const f = Math.sin(t * 9) * 10;
+    poly('#8f1c15', [[-5, -16], [-34, -38 + f], [-24, -10]]);
+    c.fillStyle = color; c.beginPath(); c.ellipse(0, -11, 17, 11, 0, 0, 7); c.fill();
+    poly(color, [[-14, -10], [-33, 0], [-12, -2]]);
+    circ(16, -25, 12, color); poly('#f4e6c1', [[10, -34], [8, -47], [17, -36]]); poly('#f4e6c1', [[19, -36], [25, -47], [26, -33]]);
+    circ(20, -28, 2.6, '#ffe14d'); poly('#c0392f', [[3, -15], [30, -43 - f], [12, -7]]);
+    c.fillStyle = '#ffc98a'; c.beginPath(); c.ellipse(2, -7, 10, 5, 0, 0, 7); c.fill();
+  }
+  c.restore();
+}
+</script>
+<script>
+// Particules et textes flottants (coordonnées monde + hauteur z).
+const FX = {
+  parts: [], texts: [],
+  text(x, y, s, color, size = 16) { this.texts.push({ x: x + rand(-8, 8), y, s, color, size, life: 1.4 }); },
+  add(p) { if (this.parts.length < 900) this.parts.push({ z: 0, vx: 0, vy: 0, vz: 0, g: 0, size: 3, max: p.life, ...p }); },
+  burst(x, y, colors, n, power = 110) {
+    for (let i = 0; i < n; i++) { const a = rand(0, 6.28), v = rand(20, power);
+      this.add({ x, y, z: 20, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .6, vz: rand(40, 190), g: 420, life: rand(.4, .9), color: pick(colors), size: rand(2, 4.5) }); }
+  },
+  ping(x, y) { this.add({ x, y, life: .5, ring: true, color: '#ffe9a6' }); },
+  trail(x, y, id) {
+    const c = COSMETICS[id]; if (!c) return;
+    this.add({ x: x + rand(-10, 10), y: y + rand(-6, 6), vz: rand(10, 45), life: rand(.7, 1.3), color: pick(c.colors), size: rand(2.5, 5.5) });
+  },
+  levelUp(a, id) {
+    const colors = id && COSMETICS[id] ? COSMETICS[id].colors : ['#ffe9a6', '#ffffff'];
+    if (id === 'lvl_fireworks') for (let k = 0; k < 6; k++) setTimeout(() => {
+      const x = a.x + rand(-140, 140), y = a.y + rand(-110, 50), c = pick(colors);
+      for (let i = 0; i < 55; i++) { const an = rand(0, 6.28), v = rand(60, 170);
+        this.add({ x, y, z: 180, vx: Math.cos(an) * v, vz: Math.sin(an) * v + 40, g: 190, life: rand(.7, 1.4), color: c, size: 3.2 }); }
+    }, k * 260);
+    else if (id === 'lvl_dragon') for (let i = 0; i < 260; i++)
+      this.add({ x: a.x + rand(-28, 28), y: a.y + rand(-12, 12), z: rand(0, 40), vz: rand(120, 420), life: rand(.6, 1.6), color: pick(colors), size: rand(3, 8) });
+    else this.burst(a.x, a.y, colors, 70, 160);
+    this.add({ x: a.x, y: a.y, life: 1, ring: true, color: colors[0], big: true });
+  },
+  crit(x, y, id) {
+    if (!id) return this.burst(x, y, ['#ffe14d'], 18);
+    const c = COSMETICS[id] ? COSMETICS[id].colors : ['#ffe14d'];
+    if (id === 'crit_bolt') for (let z = 0; z < 300; z += 9) this.add({ x: x + Math.sin(z * .12) * 16 + rand(-4, 4), y, z, life: rand(.25, .55), color: pick(c), size: 6 });
+    this.burst(x, y, c, 60, 210);
+    this.add({ x, y, life: .6, ring: true, color: c[0], big: true });
+  },
+  update(dt) {
+    for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= p.g * dt; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    for (const t of this.texts) { t.life -= dt; t.y -= 32 * dt; }
+    this.texts = this.texts.filter(t => t.life > 0);
+  },
+  draw(c, toS, zoom) {
+    for (const p of this.parts) {
+      const [sx, sy] = toS(p.x, p.y); c.globalAlpha = Math.min(1, p.life / p.max * 1.6);
+      if (p.ring) { const r = (1 - p.life / p.max) * (p.big ? 130 : 34) * zoom; c.strokeStyle = p.color; c.lineWidth = 3; c.beginPath(); c.ellipse(sx, sy, r, r * .5, 0, 0, 7); c.stroke(); }
+      else { c.fillStyle = p.color; c.beginPath(); c.arc(sx, sy - p.z * zoom, p.size * zoom, 0, 7); c.fill(); }
+    }
+    c.textAlign = 'center';
+    for (const t of this.texts) {
+      const [sx, sy] = toS(t.x, t.y); c.globalAlpha = Math.min(1, t.life * 2);
+      c.font = `800 ${t.size}px "Alegreya Sans", system-ui`; c.lineWidth = 3.5; c.strokeStyle = 'rgba(0,0,0,.75)';
+      c.strokeText(t.s, sx, sy); c.fillStyle = t.color; c.fillText(t.s, sx, sy);
+    }
+    c.globalAlpha = 1;
+  },
+};
+</script>
+<script>
+// Rendu du monde : sol en perspective légère + entités triées par profondeur.
+const Renderer = {
+  cv: null, c: null, w: 0, h: 0, zoom: 1, cam: null, t: 0, pets: new Map(), mini: null,
+  init(cv) {
+    this.cv = cv; this.c = cv.getContext('2d');
+    const rs = () => {
+      const d = Math.min(devicePixelRatio || 1, 2);
+      this.w = cv.clientWidth; this.h = cv.clientHeight;
+      cv.width = this.w * d; cv.height = this.h * d; this.c.setTransform(d, 0, 0, d, 0, 0);
+      this.zoom = this.w < 600 ? .85 : 1.1;
+    };
+    new ResizeObserver(rs).observe(cv); rs();
+    this.cam = { x: Game.player.x, y: Game.player.y };
+    this.mini = document.createElement('canvas');
+    this.mini.width = WorldMap.W * 2; this.mini.height = WorldMap.H * 2;
+    const m = this.mini.getContext('2d');
+    for (let y = 0; y < WorldMap.H; y++) for (let x = 0; x < WorldMap.W; x++) { m.fillStyle = GROUND_COLORS[WorldMap.tiles[y * WorldMap.W + x]]; m.fillRect(x * 2, y * 2, 2, 2); }
+  },
+  toS(x, y) { return [(x - this.cam.x) * this.zoom + this.w / 2, (y - this.cam.y) * ISO_Y * this.zoom + this.h / 2]; },
+  toW(sx, sy) { return [(sx - this.w / 2) / this.zoom + this.cam.x, (sy - this.h / 2) / (ISO_Y * this.zoom) + this.cam.y]; },
+  updatePet(owner, dt) {
+    if (!owner.cos.pet) return null;
+    let p = this.pets.get(owner.ref);
+    if (!p) this.pets.set(owner.ref, p = { x: owner.ref.x - 40, y: owner.ref.y, dir: 1, moving: false });
+    const tx = owner.ref.x - owner.ref.dir * 46, ty = owner.ref.y + 6, d = Math.hypot(tx - p.x, ty - p.y);
+    if (d > 500) { p.x = tx; p.y = ty; }
+    const k = 1 - Math.exp(-4 * dt);
+    p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; p.moving = d > 14;
+    if (Math.abs(tx - p.x) > 8) p.dir = tx > p.x ? 1 : -1; else p.dir = owner.ref.dir;
+    return p;
+  },
+  frame(dt) {
+    const { c, w, h } = this, P = Game.player, z = this.zoom;
+    this.t += dt;
+    const k = 1 - Math.exp(-6 * dt);
+    this.cam.x += (P.x - this.cam.x) * k; this.cam.y += (P.y - this.cam.y) * k;
+    c.fillStyle = '#1b2a1c'; c.fillRect(0, 0, w, h);
+    const [x0, y0] = this.toW(0, 0), [x1, y1] = this.toW(w, h), th = TILE * ISO_Y * z, tw = TILE * z;
+    for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(WorldMap.H - 1, Math.floor(y1 / TILE)); ty++)
+      for (let tx = Math.max(0, Math.floor(x0 / TILE)); tx <= Math.min(WorldMap.W - 1, Math.floor(x1 / TILE)); tx++) {
+        const g = WorldMap.tiles[ty * WorldMap.W + tx], [sx, sy] = this.toS(tx * TILE, ty * TILE);
+        c.fillStyle = GROUND_COLORS[g]; c.fillRect(sx, sy, tw + 1, th + 1);
+        const n = (tx * 7919 + ty * 104729) % 11;
+        if (n < 4) { c.fillStyle = `rgba(${n % 2 ? '255,255,255' : '0,0,0'},.055)`; c.fillRect(sx, sy, tw + 1, th + 1); }
+        if (g === G.WATER) { c.fillStyle = 'rgba(200,240,255,.22)'; c.fillRect(sx + (8 + Math.sin(this.t * 1.5 + tx + ty) * 6) * z, sy + 12 * z, 16 * z, 2.5 * z); }
+      }
+    const list = [], vis = o => o.x > x0 - 180 && o.x < x1 + 180 && o.y > y0 - 80 && o.y < y1 + 260;
+    for (const p of WorldMap.props) if (vis(p)) list.push({ y: p.y, f: () => this.prop(p) });
+    for (const n of WorldMap.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
+    for (const n of WorldMap.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
+    for (const m of Game.mobs) if (m.alive && vis(m)) list.push({ y: m.y, f: () => this.mob(m) });
+    const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: 'Toi', me: true },
+      ...BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name }))];
+    for (const ch of chars) {
+      const a = ch.ref, pet = this.updatePet(ch, dt);
+      if (ch.cos.trail && a.moving && Math.random() < dt * 28) FX.trail(a.x, a.y, ch.cos.trail);
+      if (pet) list.push({ y: pet.y, f: () => this.at(pet.x, pet.y, () => drawPet(c, ch.cos.pet, this.t, pet.dir, pet.moving)) });
+      if (vis(a)) list.push({ y: a.y, f: () => this.character(ch) });
+    }
+    if (!WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
+    list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    FX.draw(c, (x, y) => this.toS(x, y), z);
+    this.target();
+    this.minimap();
+  },
+  at(x, y, f) { const c = this.c, [sx, sy] = this.toS(x, y); c.save(); c.translate(sx, sy); c.scale(this.zoom, this.zoom); f(); c.restore(); },
+  label(txt, y, color, size = 12) {
+    const c = this.c; c.font = `700 ${size}px "Alegreya Sans", system-ui`; c.textAlign = 'center';
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(txt, 0, y); c.fillStyle = color; c.fillText(txt, 0, y);
+  },
+  bar(y, pct, w, color) {
+    const c = this.c; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(-w / 2 - 1, y - 1, w + 2, 8);
+    c.fillStyle = color; c.fillRect(-w / 2, y, w * Math.max(0, pct), 6);
+  },
+  character(ch) {
+    const a = ch.ref, c = this.c;
+    this.at(a.x, a.y, () => {
+      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir });
+      this.label(ch.name, -88, ch.me ? '#ffe9a6' : '#d5e4ff');
+      if (ch.me && Game.state.hp < Game.maxHp()) this.bar(-84, Game.state.hp / Game.maxHp(), 40, '#55d66b');
+      if (a.say) {
+        c.font = '600 12px "Alegreya Sans", system-ui'; const bw = c.measureText(a.say).width + 16;
+        c.fillStyle = '#fffdf2'; c.beginPath(); c.roundRect(-bw / 2, -126, bw, 23, 9); c.fill();
+        c.fillStyle = '#2b2118'; c.textAlign = 'center'; c.fillText(a.say, 0, -110);
+      }
+    });
+  },
+  npc(n) {
+    this.at(n.x, n.y, () => {
+      drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1 });
+      this.label(n.name, -76, '#ffd257');
+      this.label(n.id === 'elder' ? '!' : '$', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
+    });
+  },
+  node(n) {
+    const c = this.c, d = n.def, act = Game.action;
+    this.at(n.x, n.y, () => {
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 4, 24, 9, 0, 0, 7); c.fill();
+      const circ = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+      if (d.kind === 'tree') {
+        c.fillStyle = '#5d3d20';
+        if (!n.alive) { c.fillRect(-8, -12, 16, 16); c.fillStyle = '#c99a62'; c.beginPath(); c.ellipse(0, -12, 8, 4, 0, 0, 7); c.fill(); return; }
+        c.fillRect(-6, -34, 12, 38);
+        const sw = Math.sin(this.t * 1.3 + n.seed * 9) * 2;
+        circ(sw - 18, -48, 24, d.color); circ(sw + 19, -51, 24, d.color); circ(sw, -74, 29, d.color);
+        circ(sw - 9, -83, 13, 'rgba(255,255,255,.14)');
+        if (n.type === 'magic') for (let i = 0; i < 4; i++) circ(sw + Math.sin(this.t + i * 2) * 30, -60 + Math.cos(this.t * 1.3 + i * 3) * 28, 2.6, '#e9ddff');
+      } else {
+        c.fillStyle = n.alive ? '#5e6066' : '#4a4b4f';
+        c.beginPath(); [[-25, 6], [-21, -18], [-5, -34], [15, -29], [26, -8], [23, 7]].forEach(p => c.lineTo(...p)); c.fill();
+        if (!n.alive) return;
+        [[-10, -12, 6], [7, -20, 7], [13, -1, 5], [-3, 0, 4]].forEach(p => circ(p[0], p[1], p[2], d.color));
+        circ(9, -23, 2.2, `rgba(255,255,255,${.5 + .5 * Math.sin(this.t * 3 + n.seed * 9)})`);
+      }
+      const top = d.kind === 'tree' ? -112 : -46;
+      if (Game.level(d.skill) < d.lvl) this.label(`Niv. ${d.lvl}`, top, '#ff9a8d', 12);
+      if (act && act.t === n && act.time > 0) this.bar(top + 6, act.time / d.time, 44, SKILLS[d.skill].color);
+    });
+  },
+  mob(m) {
+    const c = this.c, s = m.def.size, t = this.t + m.home.x;
+    this.at(m.x, m.y, () => {
+      c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 3, 21 * s, 8 * s, 0, 0, 7); c.fill();
+      c.save(); c.scale(s * m.dir, s);
+      if (m.flash > 0) c.filter = 'brightness(1.8)';
+      const circ = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+      const poly = (f, pts) => { c.fillStyle = f; c.beginPath(); pts.forEach(p => c.lineTo(...p)); c.fill(); };
+      const lunge = m.swing * 9; c.translate(lunge, 0);
+      if (m.type === 'slime') {
+        const q = Math.sin(t * 4) * 3;
+        c.fillStyle = '#6fd66a'; c.beginPath(); c.ellipse(0, -15 - q / 2, 22 - q, 19 + q, 0, 0, 7); c.fill();
+        circ(-9, -26, 5, 'rgba(255,255,255,.4)'); circ(2, -17, 3, '#12300f'); circ(13, -17, 3, '#12300f');
+      } else if (m.type === 'wolf') {
+        const l = m.moving ? Math.sin(m.walk) * 4 : 0;
+        c.fillStyle = '#5b5f68'; [-17, -7, 7, 16].forEach((x, i) => c.fillRect(x + (i % 2 ? l : -l), -13, 6, 16));
+        c.fillStyle = '#767c88'; c.beginPath(); c.ellipse(0, -21, 27, 14, 0, 0, 7); c.fill();
+        poly('#5b5f68', [[-24, -25], [-42, -36], [-24, -15]]);
+        circ(25, -33, 15, '#767c88'); poly('#767c88', [[33, -35], [50, -26], [32, -21]]);
+        poly('#5b5f68', [[15, -42], [18, -57], [26, -46]]); poly('#5b5f68', [[27, -46], [36, -57], [38, -40]]);
+        circ(31, -36, 2.8, '#ffcf33');
+      } else if (m.type === 'skeleton') {
+        c.fillStyle = '#e8e2cf'; c.fillRect(-8, -18, 5, 21); c.fillRect(3, -18, 5, 21);
+        for (let i = 0; i < 3; i++) c.fillRect(-12, -40 + i * 8, 24, 5);
+        c.fillRect(-2.5, -42, 5, 26); circ(0, -55, 15, '#e8e2cf');
+        circ(0, -56, 3.6, '#e0453a'); circ(9, -56, 3.6, '#e0453a');
+        poly('#8d98a3', [[15, -30], [19, -72], [25, -30]]);
+      } else {
+        const f = Math.sin(t * 3) * 9;
+        poly('#721008', [[-10, -55], [-78, -112 + f], [-70, -48], [-42, -50], [-30, -28]]);
+        poly('#a3231a', [[-28, -28], [-75, -2], [-20, -8]]);
+        c.fillStyle = '#c5352a'; c.beginPath(); c.ellipse(0, -32, 42, 32, 0, 0, 7); c.fill();
+        c.fillStyle = '#f2b45f'; c.beginPath(); c.ellipse(12, -22, 25, 19, 0, 0, 7); c.fill();
+        c.fillStyle = '#a3231a'; c.fillRect(-22, -12, 17, 17); c.fillRect(14, -12, 17, 17);
+        circ(38, -74, 27, '#c5352a'); poly('#c5352a', [[50, -82], [84, -64], [50, -50]]);
+        poly('#f4e6c1', [[23, -94], [14, -124], [38, -99]]); poly('#f4e6c1', [[44, -99], [61, -125], [59, -91]]);
+        circ(48, -80, 5.5, '#ffe14d');
+        poly('#8d1710', [[4, -52], [55, -125 - f], [50, -82], [30, -44]]);
+      }
+      c.restore();
+      const top = { slime: -48, wolf: -68, skeleton: -88, dragon: -122 }[m.type] * s;
+      this.label(`${m.def.name} · niv. ${m.def.lvl}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
+      if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
+    });
+  },
+  prop(p) {
+    const c = this.c;
+    this.at(p.x, p.y, () => {
+      const circ = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+      switch (p.type) {
+        case 'house':
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-58, -8, 128, 22);
+          c.fillStyle = '#e4d5b0'; c.fillRect(-58, -78, 116, 86);
+          c.fillStyle = '#6b4a2b'; c.fillRect(-58, -78, 7, 86); c.fillRect(51, -78, 7, 86); c.fillRect(-14, -38, 28, 46);
+          c.fillStyle = '#ffd98a'; c.fillRect(-42, -55, 20, 20); c.fillRect(22, -55, 20, 20);
+          c.fillStyle = p.color; c.beginPath(); [[-76, -68], [-38, -148], [38, -148], [76, -68]].forEach(q => c.lineTo(...q)); c.fill();
+          c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-76, -76, 152, 9); break;
+        case 'anvil':
+          circ(0, -12, 44, `rgba(255,140,40,${.16 + .06 * Math.sin(this.t * 4)})`);
+          c.fillStyle = '#5d3d20'; c.fillRect(-14, -14, 28, 20);
+          c.fillStyle = '#3d434a'; c.fillRect(-12, -30, 24, 16); c.fillRect(-27, -42, 54, 15);
+          this.label('Forge', -60, '#ffb02e', 14); break;
+        case 'fountain':
+          c.fillStyle = '#9b968c'; c.beginPath(); c.ellipse(0, -5, 36, 21, 0, 0, 7); c.fill();
+          c.fillStyle = '#4fa3c7'; c.beginPath(); c.ellipse(0, -9, 28, 15, 0, 0, 7); c.fill();
+          for (let i = 0; i < 7; i++) { const k = (this.t * .8 + i / 7) % 1; circ(Math.sin(i * 2.4) * 20 * k, -12 - Math.sin(k * 3.14) * 46, 3, 'rgba(215,245,255,.9)'); }
+          break;
+        case 'wall':
+          c.fillStyle = '#4b4552'; c.fillRect(-20, -52, 40, 66); c.fillStyle = '#655d6e'; c.fillRect(-20, -64, 40, 18);
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-20, -22, 40, 3); break;
+        case 'flower': c.fillStyle = '#3c6b2c'; c.fillRect(-1, -9, 2, 10); circ(0, -11, 5, ['#ff8fb8', '#fff27a', '#c9a6ff'][p.seed * 3 | 0]); circ(0, -11, 2, '#7a4d05'); break;
+        case 'tuft': c.strokeStyle = 'rgba(190,230,130,.5)'; c.lineWidth = 2; c.beginPath(); for (const k of [-6, 0, 6]) { c.moveTo(k / 2, 0); c.lineTo(k, -10 - p.seed * 6); } c.stroke(); break;
+        case 'pebble': c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, 7 + p.seed * 7, 4 + p.seed * 3, 0, 0, 7); c.fill();
+      }
+    });
+  },
+  gateDraw() {
+    const c = this.c;
+    this.at(WorldMap.gate.x, WorldMap.gate.y + 30, () => {
+      c.fillStyle = 'rgba(179,107,255,.35)'; c.fillRect(-18, -96, 36, 110);
+      c.fillStyle = '#2a2230'; for (let i = 0; i < 5; i++) c.fillRect(-18 + i * 8, -96, 4, 110);
+      this.label('Crypte · Combat 10', -108, '#e4c6ff', 13);
+    });
+  },
+  target() {
+    const a = Game.action; if (!a || !a.t.kind || a.t.kind !== 'mob') return;
+    const c = this.c, [sx, sy] = this.toS(a.t.x, a.t.y), r = 30 * a.t.def.size * this.zoom;
+    c.strokeStyle = 'rgba(255,90,70,.9)'; c.lineWidth = 2; c.setLineDash([8, 6]); c.lineDashOffset = -this.t * 25;
+    c.beginPath(); c.ellipse(sx, sy + 2, r, r * .45, 0, 0, 7); c.stroke(); c.setLineDash([]);
+  },
+  minimap() {
+    const mc = UI.mm, m = mc.getContext('2d');
+    m.imageSmoothingEnabled = false; m.drawImage(this.mini, 0, 0);
+    const dot = (o, col, r) => { m.fillStyle = col; m.fillRect(o.x / TILE * 2 - r, o.y / TILE * 2 - r, r * 2, r * 2); };
+    BotManager.actors.forEach(b => dot(b, '#9ec1ff', 1.5));
+    WorldMap.npcs.forEach(n => dot(n, '#ffd257', 2));
+    Game.mobs.forEach(n => n.def.boss && n.alive && dot(n, '#ff3b1a', 3));
+    dot(Game.player, '#fff', 3);
+  },
+};
+</script>
+<script>
+// Interface DOM : HUD, sac, compétences, profil, boutique, garde-robe, forge, PNJ.
+const $ = s => document.querySelector(s);
+const UI = {
+  open: null, tab: 'skin', shopView: 'items', dirty: true, previews: [], busy: false,
+  init() {
+    this.mm = $('#minimap');
+    this.mm.width = WorldMap.W * 2; this.mm.height = WorldMap.H * 2;
+    Bus.on('change', () => { this.dirty = true; });
+    Bus.on('toast', m => this.toast(m));
+    Bus.on('open', id => this.show(id));
+    Bus.on('levelup', e => {
+      const b = $('#levelup');
+      b.innerHTML = `<b>Niveau ${e.lvl}</b><span>${SKILLS[e.sk].name}</span>` + (e.unlocked.length ? `<i>Débloqué : ${e.unlocked.join(', ')}</i>` : '');
+      b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+    });
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+      b.blur(); this.act(b.dataset.a, b.dataset.id);
+    });
+  },
+  toast(m) {
+    const d = document.createElement('div'); d.textContent = m; $('#toasts').appendChild(d);
+    while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
+    setTimeout(() => d.remove(), 2800);
+  },
+  show(id) { this.open = id; this.confirmId = null; this.dirty = true; $('#panel').hidden = !id; if (id) $('#panel-body').scrollTop = 0; Game.keys = {}; },
+  act(a, id) {
+    const S = Game.state;
+    switch (a) {
+      case 'open': return this.show(this.open === id ? null : id);
+      case 'close': return this.show(null);
+      case 'equip': return Game.equip(id);
+      case 'unequip': return Game.unequip(id);
+      case 'use': return Game.use(id);
+      case 'quickheal': return Game.use(S.inv.potion ? 'potion' : 'elixir');
+      case 'craft': return Game.craft(RECIPES.find(r => r.out === id));
+      case 'sell': return Game.sell(id);
+      case 'potion': return Game.buyPotion();
+      case 'tab': this.tab = id; break;
+      case 'view': this.shopView = id; this.open = 'shop'; this.confirmId = null; break;
+      case 'wear': Shop.equip(id); this.toast(`Équipé : ${COSMETICS[id].name}`); break;
+      case 'unwear': Shop.unequip(id); break;
+      case 'ask': this.confirmId = id; break;
+      case 'cancel': this.confirmId = null; break;
+      case 'buy': {
+        const p = THEME_PACKS.find(p => p.id === id);
+        const ids = p ? p.items : [id], price = p ? Shop.packPrice(p) : COSMETICS[id].price;
+        this.confirmId = null;
+        if (Shop.buy(ids, price)) {
+          this.toast(`${p ? p.name : COSMETICS[id].name} : acheté et équipé`);
+          FX.levelUp(Game.player, S.cosmetics.levelfx);
+        } else { this.toast(`Il te manque ${price - S.gems} gemmes`); this.shopView = 'gems'; }
+        break;
+      }
+      case 'gems': {
+        if (this.busy) return;
+        this.busy = id; this.dirty = true;
+        return Shop.buyGems(id).then(r => this.toast(`+${r.gems} gemmes (achat simulé)`)).catch(() => this.toast('Achat impossible pour le moment')).finally(() => { this.busy = false; this.dirty = true; });
+      }
+      case 'testfx': {
+        const c = COSMETICS[id]; this.show(null);
+        setTimeout(() => c.slot === 'critfx' ? FX.crit(Game.player.x + 70, Game.player.y, id) : FX.levelUp(Game.player, id), 350); break;
+      }
+      case 'reset':
+        if (this.confirmId !== 'reset') { this.confirmId = 'reset'; break; }
+        Game.resetting = true; return SaveService.clear().then(() => location.reload());
+    }
+    this.dirty = true;
+  },
+  icon(id) {
+    const it = ITEMS[id], g = { res: '◆', use: '●', weapon: '⚔︎', body: '⛨︎', head: '♜︎' }[it.slot || it.type];
+    return `<span class="ico" style="--c:${it.color}">${g}</span>`;
+  },
+  update() {
+    const S = Game.state, mh = Game.maxHp();
+    $('#hp i').style.width = Math.max(0, S.hp / mh * 100) + '%';
+    $('#hp span').textContent = `${Math.ceil(Math.max(0, S.hp))} / ${mh}`;
+    const z = WorldMap.zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
+    $('#zone').textContent = z ? z.name : 'Terres de Valombre';
+    if (!this.dirty) return;
+    this.dirty = false;
+    $('#gold').textContent = S.gold.toLocaleString('fr-CA');
+    $('#gems').textContent = S.gems.toLocaleString('fr-CA');
+    $('#potions').textContent = (S.inv.potion || 0) + (S.inv.elixir || 0);
+    const q = QUESTS[S.quest];
+    $('#quest').innerHTML = q ? `<small>Quête ${S.quest + 1}/${QUESTS.length} · +${q.gold} or</small>${q.text}${q.n > 1 ? ` <b>${Math.min(S.qn, q.n)}/${q.n}</b>` : ''}` : '<small>Quêtes terminées</small>Tu es la légende de Valombre';
+    if (this.open) this.render();
+  },
+  render() {
+    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande' };
+    $('#panel-title').textContent = titles[this.open];
+    $('#panel-body').innerHTML = this['v_' + this.open]();
+    this.previews = [...document.querySelectorAll('canvas[data-look]')].map(cv => {
+      const d = Math.min(devicePixelRatio || 1, 2), w = +cv.dataset.w, h = +cv.dataset.h;
+      cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+      return { cv, c: cv.getContext('2d'), d, w, h, cos: JSON.parse(cv.dataset.look) };
+    });
+  },
+  drawPreviews(t) {
+    if (!this.open) return;
+    for (const p of this.previews) {
+      const c = p.c; c.setTransform(p.d, 0, 0, p.d, 0, 0); c.clearRect(0, 0, p.w, p.h);
+      const s = p.h / 150;
+      c.save(); c.translate(p.w / 2 + (p.cos.pet ? 16 * s : 0), p.h * .84); c.scale(s, s);
+      const tc = p.cos.trail && COSMETICS[p.cos.trail];
+      if (tc) for (let i = 0; i < 9; i++) {
+        const k = (t * .6 + i / 9) % 1, col = tc.colors;
+        c.globalAlpha = 1 - k; c.fillStyle = col[i % col.length]; c.beginPath(); c.arc(-14 - k * 55, -k * 28 + Math.sin(i * 2) * 7, 5 * (1 - k) + 1.5, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1;
+      const fx = p.cos.levelfx || p.cos.critfx;
+      const fxc = fx && COSMETICS[fx];
+      if (fxc) for (let i = 0; i < 26; i++) {
+        const k = (t * .7 + i / 26) % 1, a = i * 2.4, col = fxc.colors;
+        c.globalAlpha = 1 - k; c.fillStyle = col[i % col.length]; c.beginPath(); c.arc(Math.cos(a) * k * 65, -48 + Math.sin(a) * k * 65, 3.5, 0, 7); c.fill();
+      }
+      c.globalAlpha = 1;
+      if (p.cos.pet) { c.save(); c.translate(-48, 2); drawPet(c, p.cos.pet, t, 1, false); c.restore(); }
+      drawCharacter(c, { gear: Game.state.gear, cosmetics: p.cos, t, moving: !!p.cos.trail, walk: t * 9 });
+      c.restore();
+    }
+  },
+  look(cos, w, h) { return `<canvas data-look='${JSON.stringify(cos)}' data-w="${w}" data-h="${h}"></canvas>`; },
+  v_bag() {
+    const inv = Object.entries(Game.state.inv);
+    if (!inv.length) return '<p class="empty">Ton sac est vide. Va couper un arbre au nord.</p>';
+    return '<div class="list">' + inv.map(([id, n]) => {
+      const it = ITEMS[id], info = it.atk ? `+${it.atk} attaque` : it.def ? `+${it.def} défense` : it.heal ? `Soigne ${it.heal} PV` : 'Ressource';
+      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">Équiper</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">Boire</button>` : '';
+      return `<div class="row">${this.icon(id)}<div><b>${it.name}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
+    }).join('') + '</div>';
+  },
+  v_skills() {
+    return '<div class="list">' + Object.entries(SKILLS).map(([k, s]) => {
+      const l = Game.level(k), x = Game.state.xp[k], a = xpFor(l), b = xpFor(l + 1);
+      const next = k === 'smith' ? RECIPES.filter(r => r.lvl > l).map(r => [r.lvl, ITEMS[r.out].name]) : Object.values(NODES).filter(d => d.skill === k && d.lvl > l).map(d => [d.lvl, d.name]);
+      if (k === 'combat' && l < 10) next.push([10, 'Crypte du Dragon']);
+      return `<div class="skill"><div class="sk-top"><b>${s.name}</b><em>Niv. ${l}</em></div>
+        <div class="meter"><i style="width:${(x - a) / (b - a) * 100}%;background:${s.color}"></i></div>
+        <small>${x - a} / ${b - a} XP${next[0] ? ` · Niv. ${next[0][0]} : ${next[0][1]}` : ''}</small></div>`;
+    }).join('') + '</div>';
+  },
+  v_profile() {
+    const S = Game.state, slots = { weapon: 'Arme', body: 'Armure', head: 'Casque' };
+    return `<div class="stage">${this.look(S.cosmetics, 280, 230)}</div>
+      <div class="stats"><span>PV <b>${Game.maxHp()}</b></span><span>Attaque <b>${Game.atk()}</b></span><span>Défense <b>${Game.def()}</b></span></div>
+      <h3>Équipement</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
+        ? `<div class="row">${this.icon(S.gear[k])}<div><b>${ITEMS[S.gear[k]].name}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">Retirer</button></div>`
+        : `<div class="row"><span class="ico off"></span><div><b>Vide</b><small>${n}</small></div></div>`).join('')}</div>
+      <h3>Apparence</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
+        const id = S.cosmetics[k];
+        return `<div class="row"><div><b>${id ? COSMETICS[id].name : 'Aucun'}</b><small>${n}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">Retirer</button>` : ''}</div>`;
+      }).join('')}</div>
+      <button class="wide" data-a="open" data-id="wardrobe">Ouvrir la garde-robe</button>
+      <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? 'Confirmer : tout effacer' : 'Recommencer la partie'}</button>`;
+  },
+  tabs(ownedOnly) {
+    return `<div class="tabs">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  },
+  buyBtn(id, price) {
+    return this.confirmId === id
+      ? `<div class="confirm"><button data-a="buy" data-id="${id}">Confirmer</button><button class="ghost" data-a="cancel">Annuler</button></div>`
+      : `<button class="buy" data-a="ask" data-id="${id}"><span class="gem"></span>${price.toLocaleString('fr-CA')}</button>`;
+  },
+  v_shop() {
+    const S = Game.state, v = this.shopView;
+    let h = `<div class="seg">${[['items', 'Cosmétiques'], ['packs', 'Packs'], ['gems', 'Gemmes']].map(([k, n]) => `<button data-a="view" data-id="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    if (v === 'gems') return h + `<p class="note">Mode démo : aucun paiement réel n'est effectué.</p><div class="list">${GEM_PACKS.map(p => `
+      <div class="gempack">${p.tag ? `<i>${p.tag}</i>` : ''}<span class="gem big"></span><div><b>${p.name}</b><small>${p.gems.toLocaleString('fr-CA')} gemmes · ${p.price}</small></div>
+      <button data-a="gems" data-id="${p.id}" ${this.busy ? 'disabled' : ''}>${this.busy === p.id ? 'Paiement…' : 'Acheter un pack'}</button></div>`).join('')}</div>`;
+    if (v === 'packs') return h + `<div class="list">${THEME_PACKS.map(p => {
+      const cos = {}; p.items.forEach(id => { if (!['levelfx', 'critfx'].includes(COSMETICS[id].slot)) cos[COSMETICS[id].slot] = id; });
+      const owned = p.items.every(id => Shop.owns(id));
+      return `<div class="pack">${this.look(cos, 280, 175)}<b>${p.name}</b><small>${p.items.map(id => COSMETICS[id].name).join(' · ')}</small>
+        ${owned ? '<span class="owned">Dans ta garde-robe</span>' : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
+    }).join('')}</div>`;
+    return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab).map(([id, c]) => this.card(id, c)).join('')}</div>`;
+  },
+  card(id, c) {
+    const on = Game.state.cosmetics[c.slot] === id;
+    const btn = !Shop.owns(id) ? this.buyBtn(id, c.price) : on ? `<button class="ghost" data-a="unwear" data-id="${c.slot}">Retirer</button>` : `<button data-a="wear" data-id="${id}">Équiper</button>`;
+    const test = ['levelfx', 'critfx'].includes(c.slot) ? `<button class="ghost" data-a="testfx" data-id="${id}">Essayer en jeu</button>` : '';
+    return `<div class="card" style="--r:${RARITY[c.rarity]}">${this.look({ ...Game.state.cosmetics, levelfx: null, critfx: null, [c.slot]: id }, 128, 132)}<b>${c.name}</b>${btn}${test}</div>`;
+  },
+  v_wardrobe() {
+    const mine = Object.entries(COSMETICS).filter(([id, c]) => c.slot === this.tab && Shop.owns(id));
+    return this.tabs() + (mine.length ? `<div class="grid">${mine.map(([id, c]) => this.card(id, c)).join('')}</div>`
+      : `<p class="empty">Rien dans cette catégorie pour l'instant.</p><button class="wide" data-a="view" data-id="items">Voir la boutique</button>`);
+  },
+  v_forge() {
+    const lv = Game.level('smith'), inv = Game.state.inv;
+    return `<p class="note">Forge niveau ${lv}</p><div class="list">${RECIPES.map(r => {
+      const ok = lv >= r.lvl && Object.entries(r.in).every(([k, n]) => (inv[k] || 0) >= n);
+      return `<div class="row ${lv < r.lvl ? 'locked' : ''}">${this.icon(r.out)}<div><b>${ITEMS[r.out].name}</b><small>${lv < r.lvl ? `Forge niveau ${r.lvl} requis` : Object.entries(r.in).map(([k, n]) => `${ITEMS[k].name} ${inv[k] || 0}/${n}`).join(' · ')}</small></div>
+        <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>Forger</button></div>`;
+    }).join('')}</div>`;
+  },
+  v_merchant() {
+    const inv = Object.entries(Game.state.inv);
+    return `<div class="list"><div class="row">${this.icon('potion')}<div><b>Potion</b><small>Soigne 45 PV</small></div><button data-a="potion">Acheter · 30 or</button></div></div>
+      <h3>Vendre</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${ITEMS[id].name}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">Vendre 1 · ${ITEMS[id].sell} or</button></div>`).join('')}</div>` : '<p class="empty">Rien à vendre pour l\'instant.</p>'}`;
+  },
+  v_elder() {
+    return `<p class="lead">Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.</p>
+      <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+  },
+};
+</script>
+<script>
+// Point d'entrée : entrées utilisateur + boucle de jeu.
+(async () => {
+  await Game.init();
+  UI.init();
+  Game.dailyBonus();
+  if (!Game.hadSave) setTimeout(() => Bus.emit('toast', 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.'), 700);
+  const cv = $('#game');
+  Renderer.init(cv);
+  cv.addEventListener('pointerdown', e => {
+    if (UI.open) return UI.show(null);
+    const r = cv.getBoundingClientRect();
+    Game.interactAt(...Renderer.toW(e.clientX - r.left, e.clientY - r.top));
+    $('#hint').hidden = true;
+  });
+  // e.code = position physique : WASD fonctionne aussi en ZQSD sur clavier AZERTY.
+  addEventListener('keydown', e => {
+    if (e.code === 'Escape') return UI.show(null);
+    if (UI.open) return;
+    Game.keys[e.code] = true;
+    if (/Arrow/.test(e.code)) e.preventDefault();
+    $('#hint').hidden = true;
+  });
+  addEventListener('keyup', e => { Game.keys[e.code] = false; });
+  addEventListener('blur', () => { Game.keys = {}; });
+  addEventListener('pagehide', () => Game.persist());
+  setInterval(() => Game.persist(), 5000);
+  Game.syncQuest();
+  let last = performance.now();
+  const loop = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    Game.update(dt); FX.update(dt);
+    Renderer.frame(dt); UI.update(); UI.drawPreviews(now / 1000);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

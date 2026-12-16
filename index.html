@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valombre</title>
+<meta name="claude:search" content="Valombre est un prototype de jeu RPG 2D en français, inspiré de RuneScape, jouable au clic, au clavier ou au toucher. On coupe du bois, on mine, on forge, on combat des monstres et on essaie une boutique cosmétique simulée avec gemmes, skins, auras et familiers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="stats">
+    <div id="hp"><i></i><span></span></div>
+    <div class="money"><span><i class="coin"></i><b id="gold"></b></span><span><i class="gem"></i><b id="gems"></b></span></div>
+  </div>
+  <div id="quest"></div>
+  <div id="map"><canvas id="minimap"></canvas><div id="zone"></div></div>
+  <div id="levelup"></div>
+  <div id="toasts"></div>
+  <div id="hint">Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.</div>
+  <div id="panel" hidden>
+    <header><h2 id="panel-title"></h2><button class="ghost" data-a="close">Fermer</button></header>
+    <div id="panel-body"></div>
+  </div>
+  <nav id="dock">
+    <button class="heal" data-a="quickheal">Soin (<b id="potions"></b>)</button>
+    <button data-a="open" data-id="bag">Sac</button>
+    <button data-a="open" data-id="skills">Skills</button>
+    <button data-a="open" data-id="profile">Perso</button>
+    <button data-a="open" data-id="wardrobe">Garde-robe</button>
+    <button class="shop" data-a="open" data-id="shop">Boutique</button>
+  </nav>
+</div>
+<script src="src/config.js"></script>
+<script src="src/core/bus.js"></script>
+<script src="src/services/save.js"></script>
+<script src="src/services/payments.js"></script>
+<script src="src/services/shop.js"></script>
+<script src="src/world/map.js"></script>
+<script src="src/entities/actor.js"></script>
+<script src="src/entities/bots.js"></script>
+<script src="src/systems/game.js"></script>
+<script src="src/render/character.js"></script>
+<script src="src/render/fx.js"></script>
+<script src="src/render/renderer.js"></script>
+<script src="src/ui/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
