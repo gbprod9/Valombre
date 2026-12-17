@@ -19,17 +19,17 @@
       Game.player.x = Game.state.x; Game.player.y = Game.state.y;
       Bus.emit('change');
       if (Game.state.gems > before) {
-        setTimeout(() => Bus.emit('toast', `Paiement confirmé : +${Game.state.gems - before} gemmes`), 700);
+        setTimeout(() => Bus.emit('toast', t('pay_confirmed', { n: Game.state.gems - before })), 700);
       }
     }
     history.replaceState(null, '', location.pathname);
   } else if (params.get('checkout') === 'cancelled') {
-    setTimeout(() => Bus.emit('toast', 'Paiement annulé : aucune gemme débitée.'), 700);
+    setTimeout(() => Bus.emit('toast', t('pay_cancelled')), 700);
     history.replaceState(null, '', location.pathname);
   }
   UI.init();
   Game.dailyBonus();
-  if (!Game.hadSave) setTimeout(() => Bus.emit('toast', 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.'), 700);
+  if (!Game.hadSave) setTimeout(() => Bus.emit('toast', t('welcome_toast')), 700);
   const cv = $('#game');
   Renderer.init(cv);
   // iOS : aucun texte sélectionnable (sélection bleue + menu Copier/Traduire),

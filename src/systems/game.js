@@ -61,7 +61,7 @@ const Game = {
     if (this.state.lastDaily === today) return false;
     this.state.lastDaily = today;
     this.state.gems += 150;
-    Bus.emit('toast', 'Bonus du jour : +150 gemmes');
+    Bus.emit('toast', t('daily_bonus'));
     this.persist(); Bus.emit('change');
     return true;
   },
@@ -73,17 +73,17 @@ const Game = {
     const before = this.level(sk);
     this.state.xp[sk] += n;
     const p = this.player;
-    FX.text(p.x, p.y - 78, `+${n} XP ${SKILLS[sk].short}`, SKILLS[sk].color);
+    FX.text(p.x, p.y - 78, `+${n} XP ${skillShort(sk)}`, SKILLS[sk].color);
     const after = this.level(sk);
     if (after > before) {
       FX.levelUp(p, this.state.cosmetics.levelfx);
       if (sk === 'combat') this.state.hp = this.maxHp();
       const unlocked = [
-        ...Object.values(NODES).filter(d => d.skill === sk && d.lvl > before && d.lvl <= after).map(d => d.name),
-        ...RECIPES.filter(r => sk === 'smith' && r.lvl > before && r.lvl <= after).map(r => ITEMS[r.out].name),
+        ...Object.entries(NODES).filter(([, d]) => d.skill === sk && d.lvl > before && d.lvl <= after).map(([type]) => nodeName(type)),
+        ...RECIPES.filter(r => sk === 'smith' && r.lvl > before && r.lvl <= after).map(r => itemName(r.out)),
       ];
       Bus.emit('levelup', { sk, lvl: after, unlocked });
-      if (sk === 'combat' && after >= 10 && !WorldMap.gate.open) { WorldMap.setGate(true); Bus.emit('toast', 'La porte de la Crypte s\'est ouverte !'); }
+      if (sk === 'combat' && after >= 10 && !WorldMap.gate.open) { WorldMap.setGate(true); Bus.emit('toast', t('gate_open')); }
       this.quest('level:' + sk, after, true);
     }
     Bus.emit('change');
@@ -103,9 +103,9 @@ const Game = {
     s.qn = absolute ? n : s.qn + n;
     if (s.qn >= q.n) {
       s.gold += q.gold; s.quest++; s.qn = 0;
-      Bus.emit('toast', `Quête accomplie : +${q.gold} or`);
+      Bus.emit('toast', t('quest_done_toast', { n: q.gold }));
       if (s.quest >= QUESTS.length) {
-        Bus.emit('toast', 'Légende de Valombre ! Toutes les quêtes sont terminées.');
+        Bus.emit('toast', t('legend_toast'));
         FX.levelUp(this.player, 'lvl_fireworks');
       }
       this.syncQuest();
@@ -136,12 +136,12 @@ const Game = {
     this.give(g[slot]); g[slot] = null; this.persist(); Bus.emit('change');
   },
   use(id) {
-    if (!this.state.inv[id]) return Bus.emit('toast', 'Tu n\'en as plus');
-    if (this.state.hp >= this.maxHp()) return Bus.emit('toast', 'Tes PV sont déjà au maximum');
+    if (!this.state.inv[id]) return Bus.emit('toast', t('no_more'));
+    if (this.state.hp >= this.maxHp()) return Bus.emit('toast', t('hp_full'));
     this.take(id);
     this.state.hp = Math.min(this.maxHp(), this.state.hp + ITEMS[id].heal);
     FX.heal(this.player.x, this.player.y - 30);
-    FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} PV`, '#6dff8b');
+    FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} ${t('hp_short')}`, '#6dff8b');
   },
   craft(r) {
     if (!r) return;
@@ -152,7 +152,7 @@ const Game = {
     this.addXp('smith', r.xp);
     this.quest('craft:' + r.out);
     FX.burst(this.player.x, this.player.y - 30, ['#ffd257', '#ff7a1a'], 24);
-    Bus.emit('toast', `Fabriqué : ${ITEMS[r.out].name}`);
+    Bus.emit('toast', t('crafted', { name: itemName(r.out) }));
     this.persist();
   },
   sell(id) {
@@ -160,7 +160,7 @@ const Game = {
     this.take(id); this.state.gold += ITEMS[id].sell; this.persist(); Bus.emit('change');
   },
   buyPotion() {
-    if (this.state.gold < 30) return Bus.emit('toast', 'Il te faut 30 or');
+    if (this.state.gold < 30) return Bus.emit('toast', t('need_gold'));
     this.state.gold -= 30; this.give('potion'); this.persist();
   },
   // Clic / tap dans le monde (coordonnées bornées à la carte).
@@ -213,14 +213,14 @@ const Game = {
     if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.id === 'guide' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
     if (!t.alive) { this.action = null; return; }
     const def = t.def, lv = this.level(def.skill);
-    if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }
+    if (lv < def.lvl) { this.action = null; return Bus.emit('toast', I18N.t('node_req', { node: nodeName(t.type), skill: skillName(def.skill), lvl: def.lvl, cur: lv })); }
     a.time += dt * (1 + (lv - 1) * .025);
     if (p.swing <= 0) { p.swing = 1; FX.burst(t.x, t.y - 30, [def.color], 5); }
     a.chip = (a.chip || 0) + dt; // copeaux / éclats continus pendant la récolte
     if (a.chip > .35) { a.chip = 0; FX.burst(t.x, t.y - 30, [def.color], 4, 60); }
     if (a.time >= def.time) {
       a.time = 0; this.give(def.item); this.addXp(def.skill, def.xp);
-      FX.text(p.x, p.y - 100, `+1 ${ITEMS[def.item].name}`, '#fff');
+      FX.text(p.x, p.y - 100, `+1 ${itemName(def.item)}`, '#fff');
       if (Math.random() < .4) { t.alive = false; t.t = def.respawn; this.action = null; }
       this.persist();
     }
@@ -236,8 +236,8 @@ const Game = {
     if (m.hp <= 0) {
       m.alive = false; m.t = m.def.respawn; m.target = null; this.action = null;
       const g = randi(...m.def.gold); this.state.gold += g;
-      FX.text(m.x, top - 24, `+${g} or`, '#ffd257');
-      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${ITEMS[id].name}`, ITEMS[id].color); } });
+      FX.text(m.x, top - 24, t('gain_gold', { n: g }), '#ffd257');
+      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${itemName(id)}`, ITEMS[id].color); } });
       FX.burst(m.x, m.y - 25, ['#fff', '#ffd257'], 28);
       this.quest('kill:' + m.type); this.addXp('combat', m.def.xp);
       // enchaîne sur le prochain monstre du même type à proximité
@@ -253,13 +253,13 @@ const Game = {
     FX.text(p.x, p.y - 65, `-${dmg}`, '#ff5d5d');
     if (s.hp < this.maxHp() * .3 && !this._lowHp) {
       this._lowHp = true;
-      Bus.emit('toast', (s.inv.potion || s.inv.elixir) ? 'PV faibles ! Utilise une potion (bouton Soin).' : 'PV faibles ! Achète des potions chez Mira, la marchande.');
+      Bus.emit('toast', (s.inv.potion || s.inv.elixir) ? t('low_hp_potion') : t('low_hp_shop'));
     }
     if (!this.action && !p.path.length && !p.moving) this.action = { t: m, time: 0, repath: 0 };
     if (s.hp <= 0) {
       s.hp = this.maxHp(); p.x = 31 * TILE; p.y = 26.5 * TILE; p.path = []; this.action = null;
       this.mobs.forEach(o => { if (o.target === p) { o.target = null; o.hp = o.def.hp; } });
-      Bus.emit('toast', 'K.O. ! Tu te réveilles au village, sans rien perdre.');
+      Bus.emit('toast', t('ko'));
     }
   },
 };

@@ -21,7 +21,7 @@ const AuthService = {
       body: JSON.stringify({ username, password }),
     });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(body.error || 'Erreur de connexion.');
+    if (!r.ok) throw new Error(body.error || t('acct_error'));
     this.user = body.user;
     SaveService._online = true;
     SaveService._checkedAt = Date.now();

@@ -75,9 +75,9 @@ const HUD = {
     this.root = document.createElement('div');
     this.root.id = 'hud-star';
     this.root.innerHTML =
-      '<canvas id="hud-portrait" width="64" height="64" aria-label="Portrait du joueur"></canvas>' +
+      `<canvas id="hud-portrait" width="64" height="64" aria-label="${t('hud_portrait_aria')}"></canvas>` +
       '<div class="hud-col">' +
-        '<div class="hud-name"><b id="hud-name">Toi</b><span id="hud-lvl"></span></div>' +
+        `<div class="hud-name"><b id="hud-name">${t('hud_name')}</b><span id="hud-lvl"></span></div>` +
         '<div class="hud-bar hud-hp"><i id="hud-hp-fill"></i><span id="hud-hp-txt"></span></div>' +
         '<div class="hud-bar hud-xp"><i id="hud-xp-fill"></i><span id="hud-xp-txt"></span></div>' +
         '<div class="hud-money"><span><i class="coin"></i><b id="hud-gold"></b></span><span><i class="gem"></i><b id="hud-gems"></b></span></div>' +
@@ -88,12 +88,14 @@ const HUD = {
     app.appendChild(this.hotbar);
     this.els = {
       portrait: document.getElementById('hud-portrait'),
+      name: document.getElementById('hud-name'),
       lvl: document.getElementById('hud-lvl'),
       hpFill: document.getElementById('hud-hp-fill'), hpTxt: document.getElementById('hud-hp-txt'),
       xpFill: document.getElementById('hud-xp-fill'), xpTxt: document.getElementById('hud-xp-txt'),
       gold: document.getElementById('hud-gold'), gems: document.getElementById('hud-gems'),
     };
     this.buildHotbar();
+    this._lang = I18N.lang; // langue des libellés de la hotbar ; refresh() reconstruit si elle change
     if (typeof Bus !== 'undefined') Bus.on('change', () => this.refresh());
     setInterval(() => this.refresh(), 250);
     this.refresh();
@@ -115,14 +117,16 @@ const HUD = {
   // avant Game.init() dans main.js) : cases vides en attendant.
   slotDefs() {
     const s = (typeof Game !== 'undefined' && Game.state) || { gear: {}, inv: {} };
+    const hp = t('hp_short');
+    const flask = id => `${itemName(id)} (+${ITEMS[id].heal} ${hp})`;
     return [
-      { key: 'weapon', kind: 'sword', id: s.gear.weapon, label: 'Arme équipée', act: () => Bus.emit('open', 'profile') },
-      { key: 'body', kind: 'body', id: s.gear.body, label: 'Armure équipée', act: () => Bus.emit('open', 'profile') },
-      { key: 'head', kind: 'head', id: s.gear.head, label: 'Casque équipé', act: () => Bus.emit('open', 'profile') },
-      { key: 'potion', kind: 'flask', id: 'potion', n: s.inv.potion || 0, label: 'Potion (+45 PV)', act: () => Game.use('potion') },
-      { key: 'elixir', kind: 'flask', id: 'elixir', n: s.inv.elixir || 0, label: 'Élixir (+140 PV)', act: () => Game.use('elixir') },
-      { key: 'darkelixir', kind: 'flask', id: 'darkelixir', n: s.inv.darkelixir || 0, label: 'Élixir sombre (+200 PV)', act: () => Game.use('darkelixir') },
-      { key: 'royalelixir', kind: 'flask', id: 'royalelixir', n: s.inv.royalelixir || 0, label: 'Élixir royal (+320 PV)', act: () => Game.use('royalelixir') },
+      { key: 'weapon', kind: 'sword', id: s.gear.weapon, label: t('hud_slot_weapon'), act: () => Bus.emit('open', 'profile') },
+      { key: 'body', kind: 'body', id: s.gear.body, label: t('hud_slot_body'), act: () => Bus.emit('open', 'profile') },
+      { key: 'head', kind: 'head', id: s.gear.head, label: t('hud_slot_head'), act: () => Bus.emit('open', 'profile') },
+      { key: 'potion', kind: 'flask', id: 'potion', n: s.inv.potion || 0, label: flask('potion'), act: () => Game.use('potion') },
+      { key: 'elixir', kind: 'flask', id: 'elixir', n: s.inv.elixir || 0, label: flask('elixir'), act: () => Game.use('elixir') },
+      { key: 'darkelixir', kind: 'flask', id: 'darkelixir', n: s.inv.darkelixir || 0, label: flask('darkelixir'), act: () => Game.use('darkelixir') },
+      { key: 'royalelixir', kind: 'flask', id: 'royalelixir', n: s.inv.royalelixir || 0, label: flask('royalelixir'), act: () => Game.use('royalelixir') },
     ];
   },
   buildHotbar() {
@@ -157,7 +161,7 @@ const HUD = {
       b.classList.toggle('equipped', !!def.id && def.n === undefined);
       cv.style.opacity = (!owned || n === 0) ? '.35' : '1';
       cnt.textContent = def.n !== undefined && n > 0 ? 'x' + n : '';
-      b.title = def.label + (def.n !== undefined ? ` (${n})` : it ? ` : ${it.name}` : ' : vide');
+      b.title = def.label + (def.n !== undefined ? ` (${n})` : it ? ` : ${itemName(def.id)}` : t('hud_empty_suffix'));
     });
   },
   refreshPortrait() {
@@ -178,11 +182,14 @@ const HUD = {
   refresh() {
     if (typeof Game === 'undefined' || !Game.state) return;
     const s = Game.state;
+    // Bascule de langue : reconstruire la hotbar (ses libellés sont figés à la création).
+    if (this._lang !== I18N.lang) { this._lang = I18N.lang; this.buildHotbar(); }
     this.refreshPortrait();
     const mh = Game.maxHp(), hp = Math.max(0, s.hp);
     this.els.hpFill.style.width = Math.max(0, hp / mh * 100) + '%';
     this.els.hpTxt.textContent = `${Math.ceil(hp)} / ${mh}`;
-    this.els.lvl.textContent = `Combat niv. ${Game.level('combat')}`;
+    this.els.name.textContent = t('hud_name');
+    this.els.lvl.textContent = t('hud_combat_lvl', { n: Game.level('combat') });
     // Barre XP : la compétence la plus proche de son prochain niveau.
     let best = null;
     for (const sk of Object.keys(SKILLS)) {
@@ -194,13 +201,13 @@ const HUD = {
     if (best) {
       this.els.xpFill.style.width = Math.max(0, Math.min(100, best.p * 100)) + '%';
       this.els.xpFill.style.background = SKILLS[best.sk].color;
-      this.els.xpTxt.textContent = `${SKILLS[best.sk].name} · niv. ${best.lvl} · ${Math.floor(best.p * 100)} %`;
+      this.els.xpTxt.textContent = `${skillName(best.sk)} · ${t('level_short', { n: best.lvl })} · ${Math.floor(best.p * 100)} %`;
     } else {
       this.els.xpFill.style.width = '100%';
-      this.els.xpTxt.textContent = 'Toutes les compétences au niveau max';
+      this.els.xpTxt.textContent = t('hud_all_max');
     }
-    this.els.gold.textContent = s.gold.toLocaleString('fr-CA');
-    this.els.gems.textContent = s.gems.toLocaleString('fr-CA');
+    this.els.gold.textContent = fmtNum(s.gold);
+    this.els.gems.textContent = fmtNum(s.gems);
     this.refreshHotbar();
   },
 };

@@ -144,23 +144,252 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
   <div id="map"><canvas id="minimap"></canvas><div id="zone"></div></div>
   <div id="levelup"></div>
   <div id="toasts"></div>
-  <div id="hint">Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.</div>
+  <div id="hint" data-i18n="hint">Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.</div>
   <div id="panel" hidden>
-    <header><h2 id="panel-title"></h2><button class="ghost" data-a="close">Fermer</button></header>
+    <header><h2 id="panel-title"></h2><button class="ghost" data-a="close" data-i18n="close_btn">Fermer</button></header>
     <div id="panel-body"></div>
   </div>
   <nav id="dock">
-    <button class="heal" data-a="quickheal">Soin (<b id="potions"></b>)</button>
-    <button data-a="open" data-id="bag">Sac</button>
-    <button data-a="open" data-id="skills">Skills</button>
-    <button data-a="open" data-id="profile">Perso</button>
-    <button data-a="open" data-id="wardrobe">Garde-robe</button>
-    <button class="shop" data-a="open" data-id="shop">Boutique</button>
-    <button data-a="open" data-id="account">Compte</button>
+    <button class="heal" data-a="quickheal"><span data-i18n="heal_btn">Soin</span> (<b id="potions"></b>)</button>
+    <button data-a="open" data-id="bag" data-i18n="nav_bag">Sac</button>
+    <button data-a="open" data-id="skills" data-i18n="nav_skills">Skills</button>
+    <button data-a="open" data-id="profile" data-i18n="nav_profile">Perso</button>
+    <button data-a="open" data-id="wardrobe" data-i18n="nav_wardrobe">Garde-robe</button>
+    <button class="shop" data-a="open" data-id="shop" data-i18n="nav_shop">Boutique</button>
+    <button data-a="open" data-id="account" data-i18n="nav_account">Compte</button>
+    <button id="lang-btn" data-a="lang" data-i18n="lang_btn" title="Français / English">EN</button>
   </nav>
 </div>
 <script>window.VALOMBRE_API_URL = '';</script>
 <script>
+// ---------- i18n : FR par defaut, EN via ?lang=en, localStorage 'bearhub_lang'
+// (cle partagee avec le portail) ou bascule en jeu. Les donnees ci-dessous
+// restent en francais (source de verite FR) ; ce module ne contient que
+// les traductions anglaises des noms et les paires FR/EN des textes d'UI.
+// La logique du jeu ne change pas : memes IDs, memes stats, memes recompenses.
+function detectLang() {
+  try {
+    if (typeof URLSearchParams !== 'undefined' && typeof location !== 'undefined' && location.search) {
+      const l = new URLSearchParams(location.search).get('lang');
+      if (l === 'en' || l === 'fr') return l;
+    }
+  } catch {}
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const l = localStorage.getItem('bearhub_lang');
+      if (l === 'en' || l === 'fr') return l;
+    }
+  } catch {}
+  return 'fr';
+}
+const I18N = { lang: detectLang() };
+function setLang(l) {
+  if (l !== 'en' && l !== 'fr') return;
+  I18N.lang = l;
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem('bearhub_lang', l); } catch {}
+  try { if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = l; } catch {}
+  try { if (typeof Bus !== 'undefined') Bus.emit('change'); } catch {}
+}
+try { if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = I18N.lang; } catch {}
+// Textes d'interface : paire { fr, en } par cle. Le francais reprend
+// exactement les textes d'origine (le harnais teste en francais par defaut).
+const I18N_STR = {
+  hp_short: { fr: 'PV', en: 'HP' },
+  gold_word: { fr: 'or', en: 'gold' },
+  gems_word: { fr: 'gemmes', en: 'gems' },
+  level_short: { fr: 'Niv. {n}', en: 'Lvl {n}' },
+  mob_level: { fr: 'niv. {lvl}', en: 'lvl {lvl}' },
+  daily_bonus: { fr: 'Bonus du jour : +150 gemmes', en: 'Daily bonus: +150 gems' },
+  gate_open: { fr: "La porte de la Crypte s'est ouverte !", en: 'The Crypt gate has opened!' },
+  gate_label: { fr: 'Crypte · Combat 10', en: 'Crypt · Combat 10' },
+  prop_forge: { fr: 'Forge', en: 'Forge' },
+  char_name: { fr: 'Toi', en: 'You' },
+  quest_done_toast: { fr: 'Quête accomplie : +{n} or', en: 'Quest complete: +{n} gold' },
+  legend_toast: { fr: 'Légende de Valombre ! Toutes les quêtes sont terminées.', en: 'Legend of Valombre! All quests are complete.' },
+  no_more: { fr: "Tu n'en as plus", en: 'You have none left' },
+  hp_full: { fr: 'Tes PV sont déjà au maximum', en: 'Your HP is already full' },
+  crafted: { fr: 'Fabriqué : {name}', en: 'Crafted: {name}' },
+  need_gold: { fr: 'Il te faut 30 or', en: 'You need 30 gold' },
+  node_req: { fr: '{node} : {skill} niveau {lvl} requis (tu es {cur})', en: '{node}: {skill} level {lvl} required (you are {cur})' },
+  gain_gold: { fr: '+{n} or', en: '+{n} gold' },
+  low_hp_potion: { fr: 'PV faibles ! Utilise une potion (bouton Soin).', en: 'Low HP! Use a potion (Heal button).' },
+  low_hp_shop: { fr: 'PV faibles ! Achète des potions chez Mira, la marchande.', en: 'Low HP! Buy potions from Mira the Merchant.' },
+  ko: { fr: 'K.O. ! Tu te réveilles au village, sans rien perdre.', en: 'K.O.! You wake up in the village, having lost nothing.' },
+  pay_confirmed: { fr: 'Paiement confirmé : +{n} gemmes', en: 'Payment confirmed: +{n} gems' },
+  pay_cancelled: { fr: 'Paiement annulé : aucune gemme débitée.', en: 'Payment cancelled: no gems charged.' },
+  welcome_toast: { fr: 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.', en: 'Welcome to Valombre! Your first quest: chop 3 logs in the forest, to the north.' },
+  levelup_level: { fr: 'Niveau {lvl}', en: 'Level {lvl}' },
+  levelup_unlocked: { fr: 'Débloqué : {list}', en: 'Unlocked: {list}' },
+  toast_equipped: { fr: 'Équipé : {name}', en: 'Equipped: {name}' },
+  toast_bought_equipped: { fr: '{name} : acheté et équipé', en: '{name}: bought and equipped' },
+  toast_missing_gems: { fr: 'Il te manque {n} gemmes', en: 'You need {n} more gems' },
+  toast_redirect: { fr: 'Redirection vers le paiement securise…', en: 'Redirecting to secure checkout…' },
+  toast_gems_sim: { fr: '+{n} gemmes (achat simule)', en: '+{n} gems (simulated purchase)' },
+  toast_purchase_fail: { fr: 'Achat impossible pour le moment', en: 'Purchase unavailable right now' },
+  acct_required: { fr: 'Nom de joueur et mot de passe requis.', en: 'Player name and password required.' },
+  toast_account_created: { fr: 'Compte cree, progression envoyee sur le serveur.', en: 'Account created, progress sent to the server.' },
+  toast_welcome_user: { fr: 'Bienvenue, {name}.', en: 'Welcome, {name}.' },
+  toast_logout: { fr: 'Deconnecte. Ta progression reste sauvegardee dans ce navigateur.', en: 'Logged out. Your progress stays saved in this browser.' },
+  acct_error: { fr: 'Erreur de connexion.', en: 'Connection error.' },
+  pack_unknown: { fr: 'Pack inconnu', en: 'Unknown pack' },
+  pay_unavailable: { fr: 'Paiement impossible pour le moment.', en: 'Payment unavailable right now.' },
+  bag_empty: { fr: 'Ton sac est vide. Va couper un arbre au nord.', en: 'Your bag is empty. Go chop a tree to the north.' },
+  equip_btn: { fr: 'Équiper', en: 'Equip' },
+  use_btn: { fr: 'Boire', en: 'Drink' },
+  stat_atk: { fr: '+{n} attaque', en: '+{n} attack' },
+  stat_def: { fr: '+{n} défense', en: '+{n} defense' },
+  stat_heal: { fr: 'Soigne {n} PV', en: 'Restores {n} HP' },
+  stat_res: { fr: 'Ressource', en: 'Resource' },
+  skill_next: { fr: ' · Niv. {lvl} : {name}', en: ' · Lvl {lvl}: {name}' },
+  crypt_unlock: { fr: 'Crypte du Dragon', en: 'Dragon Crypt' },
+  stat_hp: { fr: 'PV', en: 'HP' },
+  stat_atk_label: { fr: 'Attaque', en: 'Attack' },
+  stat_def_label: { fr: 'Défense', en: 'Defense' },
+  slot_weapon: { fr: 'Arme', en: 'Weapon' },
+  slot_body: { fr: 'Armure', en: 'Armor' },
+  slot_head: { fr: 'Casque', en: 'Helmet' },
+  empty_slot: { fr: 'Vide', en: 'Empty' },
+  equip_title: { fr: 'Équipement', en: 'Equipment' },
+  appearance_title: { fr: 'Apparence', en: 'Appearance' },
+  none_word: { fr: 'Aucun', en: 'None' },
+  remove_btn: { fr: 'Retirer', en: 'Remove' },
+  open_wardrobe: { fr: 'Ouvrir la garde-robe', en: 'Open the wardrobe' },
+  reset_game: { fr: 'Recommencer la partie', en: 'Restart the game' },
+  reset_confirm: { fr: 'Confirmer : tout effacer', en: 'Confirm: erase everything' },
+  acct_guest_lead: { fr: 'Tu joues en invité.', en: 'You are playing as a guest.' },
+  acct_guest_note: { fr: 'Ta progression est sauvegardee dans ce navigateur uniquement. Pour la retrouver sur un autre appareil et acheter des gemmes pour vrai, il faut jouer sur le serveur Valombre.', en: 'Your progress is saved in this browser only. To find it on another device and buy gems for real, play on the Valombre server.' },
+  acct_connected_lead: { fr: 'Connecté en tant que {name}.', en: 'Logged in as {name}.' },
+  acct_connected_note: { fr: 'Ta progression est sauvegardee sur le serveur : elle te suit sur tous tes appareils. Une copie reste aussi dans ce navigateur.', en: 'Your progress is saved on the server: it follows you on all your devices. A copy also stays in this browser.' },
+  logout_btn: { fr: 'Se déconnecter', en: 'Log out' },
+  acct_intro: { fr: "Un compte sauvegarde ta progression sur le serveur et permet d'acheter des gemmes pour vrai (Stripe, mode test). Sans compte, tu joues en invité : tout reste dans ce navigateur.", en: 'An account saves your progress on the server and lets you buy gems for real (Stripe, test mode). Without an account, you play as a guest: everything stays in this browser.' },
+  acct_login_tab: { fr: 'Connexion', en: 'Log in' },
+  acct_register_tab: { fr: 'Créer un compte', en: 'Create an account' },
+  acct_user_label: { fr: 'Nom de joueur', en: 'Player name' },
+  acct_user_ph: { fr: '3 à 20 caractères', en: '3 to 20 characters' },
+  acct_pass_label: { fr: 'Mot de passe', en: 'Password' },
+  acct_pass_ph: { fr: '8 caractères minimum', en: '8 characters minimum' },
+  acct_wait: { fr: 'Patiente…', en: 'Please wait…' },
+  acct_login_btn: { fr: 'Se connecter', en: 'Log in' },
+  acct_register_btn: { fr: 'Créer mon compte', en: 'Create my account' },
+  confirm_btn: { fr: 'Confirmer', en: 'Confirm' },
+  cancel_btn: { fr: 'Annuler', en: 'Cancel' },
+  shop_tab_items: { fr: 'Cosmétiques', en: 'Cosmetics' },
+  shop_tab_packs: { fr: 'Packs', en: 'Packs' },
+  shop_tab_gems: { fr: 'Gemmes', en: 'Gems' },
+  shop_gems_demo: { fr: "Mode démo : aucun paiement réel n'est effectué.", en: 'Demo mode: no real payment is made.' },
+  shop_gems_real: { fr: 'Paiement réel par carte, via Stripe (mode test). Les gemmes sont créditées après confirmation du paiement.', en: 'Real card payment via Stripe (test mode). Gems are credited after the payment is confirmed.' },
+  shop_gems_login: { fr: "Connecte-toi depuis le menu Compte pour payer pour vrai. Sans connexion, l'achat reste simulé.", en: 'Log in from the Account menu to pay for real. Without logging in, the purchase stays simulated.' },
+  buy_pack_btn: { fr: 'Acheter un pack', en: 'Buy a pack' },
+  paying: { fr: 'Paiement…', en: 'Paying…' },
+  owned_pack: { fr: 'Dans ta garde-robe', en: 'In your wardrobe' },
+  try_fx: { fr: 'Essayer en jeu', en: 'Try in game' },
+  wardrobe_empty: { fr: "Rien dans cette catégorie pour l'instant.", en: 'Nothing in this category yet.' },
+  wardrobe_see_shop: { fr: 'Voir la boutique', en: 'See the shop' },
+  forge_level: { fr: 'Forge niveau {n}', en: 'Smithing level {n}' },
+  forge_level_req: { fr: 'Forge niveau {n} requis', en: 'Smithing level {n} required' },
+  forge_btn: { fr: 'Forger', en: 'Forge' },
+  merchant_buy_potion: { fr: 'Acheter · 30 or', en: 'Buy · 30 gold' },
+  sell_title: { fr: 'Vendre', en: 'Sell' },
+  sell_one: { fr: 'Vendre 1 · {n} or', en: 'Sell 1 · {n} gold' },
+  merchant_empty: { fr: "Rien à vendre pour l'instant.", en: 'Nothing to sell right now.' },
+  quest_done: { fr: 'Terminée', en: 'Done' },
+  quest_reward: { fr: 'Récompense : {n} or', en: 'Reward: {n} gold' },
+  quest_line: { fr: 'Quête {i}/{total} · +{gold} or', en: 'Quest {i}/{total} · +{gold} gold' },
+  quests_done_title: { fr: 'Quêtes terminées', en: 'Quests complete' },
+  quests_done_text: { fr: 'Tu es la légende de Valombre', en: 'You are the legend of Valombre' },
+  zone_fallback: { fr: 'Terres de Valombre', en: 'Lands of Valombre' },
+  elder_lead: { fr: "Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.", en: 'Valombre slept in peace, until Ignarok settled in the Crypt. Build your strength, forge your gear, and come back a hero.' },
+  ranger_lead: { fr: "La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.", en: 'The Dark Forest stretches east, beyond the mine. The woods there are black as night, and the treants dislike visitors. To the south, under our feet, the Deep Mines: obsidian shines there, but the golems and the Wraith stand guard. Come back when you have proven yourself.' },
+  guide_lead: { fr: "Bienvenue au bout du monde, voyageur. Au nord, les Cimes Gelées : le bois givré et la glace éternelle y attendent les bûcherons et les mineurs aguerris, mais les loups de givre, les yétis et le Roi des Glaces lui-même montent la garde. Au sud, le Marais des Brumes : le bois de brume et les cristaux de brume y poussent entre les feux follets et les hydres. Forge la Lame du Roi des Glaces à l'enclume du village, et reviens me raconter ta victoire.", en: 'Welcome to the end of the world, traveler. To the north, the Frozen Peaks: frostwood and everice wait for seasoned woodcutters and miners, but the frost wolves, the yetis, and the Frost King himself stand guard. To the south, the Misty Marsh: mistwood and mist crystals grow among the wisps and hydras. Forge the Blade of the Frost King at the village anvil, and come back to tell me of your victory.' },
+  hud_name: { fr: 'Toi', en: 'You' },
+  hud_combat_lvl: { fr: 'Combat niv. {n}', en: 'Combat lvl {n}' },
+  hud_all_max: { fr: 'Toutes les compétences au niveau max', en: 'All skills at max level' },
+  hud_slot_weapon: { fr: 'Arme équipée', en: 'Equipped weapon' },
+  hud_slot_body: { fr: 'Armure équipée', en: 'Equipped armor' },
+  hud_slot_head: { fr: 'Casque équipé', en: 'Equipped helmet' },
+  hud_empty_suffix: { fr: ' : vide', en: ' : empty' },
+  hud_portrait_aria: { fr: 'Portrait du joueur', en: 'Player portrait' },
+  hint: { fr: 'Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.', en: 'Tap or click to move, gather and attack. Keyboard: WASD, ZQSD or arrow keys.' },
+  heal_btn: { fr: 'Soin', en: 'Heal' },
+  nav_bag: { fr: 'Sac', en: 'Bag' },
+  nav_skills: { fr: 'Skills', en: 'Skills' },
+  nav_profile: { fr: 'Perso', en: 'Character' },
+  nav_wardrobe: { fr: 'Garde-robe', en: 'Wardrobe' },
+  nav_shop: { fr: 'Boutique', en: 'Shop' },
+  nav_account: { fr: 'Compte', en: 'Account' },
+  close_btn: { fr: 'Fermer', en: 'Close' },
+  lang_btn: { fr: 'EN', en: 'FR' },
+  title_bag: { fr: 'Sac', en: 'Bag' },
+  title_skills: { fr: 'Compétences', en: 'Skills' },
+  title_profile: { fr: 'Personnage', en: 'Character' },
+  title_shop: { fr: 'Boutique', en: 'Shop' },
+  title_wardrobe: { fr: 'Garde-robe', en: 'Wardrobe' },
+  title_forge: { fr: 'Forge', en: 'Forge' },
+  title_account: { fr: 'Compte', en: 'Account' },
+};
+function t(key, vars) {
+  const e = I18N_STR[key];
+  let s = e ? (I18N.lang === 'en' ? (e.en !== undefined ? e.en : e.fr) : e.fr) : key;
+  if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
+I18N.t = t;
+function fmtNum(n) { return Number(n).toLocaleString(I18N.lang === 'en' ? 'en-CA' : 'fr-CA'); }
+// Traductions anglaises des noms (FR = valeur dans les donnees ci-dessous).
+const EN_NAMES = {
+  item: { wood: 'Logs', oak: 'Oak', magic: 'Magic wood', copper: 'Copper', iron: 'Iron', mithril: 'Mithril', gel: 'Jelly', fur: 'Fur', bone: 'Bones', scale: 'Dragon scale', darkwood: 'Darkwood', obsidian: 'Obsidian', essence: 'Shadow essence', spectral: 'Spectral heart', frostwood: 'Frostwood', ice: 'Everice', mistwood: 'Mistwood', crystal: 'Mist crystal', frostcrown: 'Crown of the Frost King', potion: 'Potion', elixir: 'Elixir', darkelixir: 'Dark elixir', royalelixir: 'Royal elixir', sword1: 'Copper sword', sword2: 'Iron sword', sword3: 'Mithril blade', sword4: 'Obsidian blade', sword5: 'Blade of the Frost King', armor1: 'Copper chestplate', armor2: 'Iron armor', armor3: 'Mithril armor', armor4: 'Obsidian armor', armor5: 'Crystal armor', helm1: 'Copper helmet', helm2: 'Iron helm', helm3: 'Mithril helm', helm4: 'Obsidian helm', helm5: 'Crystal helm' },
+  mob: { slime: 'Slime', wolf: 'Wolf', skeleton: 'Skeleton', bat: 'Giant bat', shadow: 'Shadow wolf', treant: 'Dark treant', golem: 'Stone golem', wraith: 'Wraith of the Depths', dragon: 'Ignarok', frostwolf: 'Frost wolf', yeti: 'Peak yeti', wisp: 'Ancient wisp', hydra: 'Mist hydra', frostking: 'The Frost King' },
+  node: { tree: 'Tree', oak: 'Oak tree', magic: 'Magic tree', darkwood: 'Darkwood tree', copper: 'Copper vein', iron: 'Iron vein', mithril: 'Mithril vein', obsidian: 'Obsidian vein', frostwood: 'Frost pine', ice: 'Everice vein', mistwood: 'Mist willow', crystal: 'Mist crystal vein' },
+  skill: { wood: ['Woodcutting', 'Wood'], mining: ['Mining', 'Mine'], combat: ['Combat', 'Combat'], smith: ['Smithing', 'Smith'] },
+  cosmetic: { skin_royal: 'Scarlet Noble', skin_obsidian: 'Obsidian Knight', skin_miner: 'Golden Miner', skin_dragon: 'Dragon Lord', aura_frost: 'Frost aura', aura_void: 'Void aura', aura_gold: 'Gold dust', aura_flame: 'Blaze', trail_flowers: 'Flower steps', trail_crystal: 'Obsidian shards', trail_gold: 'Golden steps', trail_embers: 'Ember steps', lvl_fireworks: 'Fireworks', lvl_dragon: 'Pillar of fire', crit_bolt: 'Purple lightning', crit_coins: 'Rain of nuggets', crit_dragon: 'Dragon breath', pet_cat: 'Kitty', pet_wisp: 'Wisp', pet_golem: 'Nugget golem', pet_dragon: 'Dragonling' },
+  slot: { skin: 'Outfits', aura: 'Auras', trail: 'Trails', levelfx: 'Level up', critfx: 'Criticals', pet: 'Pets' },
+  pack: { pack_obsidian: 'Obsidian Knight Pack', pack_miner: 'Golden Miner Pack', pack_dragon: 'Dragon Pack' },
+  gemPack: { gems_starter: 'Starter Pack', gems_adventurer: 'Adventurer Pack', gems_legend: 'Legendary Pack' },
+  gemTag: { 'Populaire': 'Popular', 'Meilleure valeur': 'Best value' },
+  gemPrice: { '3,99 $': '$3.99', '9,99 $': '$9.99', '24,99 $': '$24.99' },
+  zone: { village: 'Valombre Village', forest: 'Whispering Forest', mine: 'Greyrock Mine', moors: 'Wild Moors', crypt: 'Dragon Crypt', darkforest: 'Dark Forest', deepmines: 'Deep Mines', peaks: 'Frozen Peaks', marsh: 'Misty Marsh' },
+  npc: { elder: "Aldric the Elder", merchant: 'Mira the Merchant', ranger: 'Sylvain the Ranger', guide: 'Nils the Guide' },
+  quest: [
+    'Chop 3 logs in the forest (to the north)',
+    'Mine 3 copper at the mine (to the east)',
+    'Forge a copper sword at the anvil',
+    'Equip your sword (Bag menu)',
+    'Defeat 5 slimes (to the south)',
+    'Defeat 6 wolves',
+    'Reach Combat 10 to open the Crypt',
+    'Slay Ignarok, the dragon of the Crypt',
+    'Chop 5 darkwood in the Dark Forest (to the east)',
+    'Mine 5 obsidian in the Deep Mines (to the south)',
+    'Forge an Obsidian blade at the anvil',
+    'Defeat 8 dark treants in the Dark Forest',
+    'Defeat 6 stone golems in the Deep Mines',
+    'Slay the Wraith of the Depths, guardian of the Mines',
+    'Chop 5 frostwood in the Frozen Peaks (to the east, south of the Dark Forest)',
+    'Mine 5 mist crystals in the Misty Marsh (to the east, south of the Frozen Peaks)',
+    'Forge a Blade of the Frost King at the anvil',
+    'Defeat 6 peak yetis in the Frozen Peaks',
+    'Defeat 5 mist hydras in the Misty Marsh',
+    'Slay the Frost King, sovereign of the Frozen Peaks',
+  ],
+  botLines: ['gg!', 'anyone selling iron?', 'lvl up at last', 'that wolf got me', 'nice dragonling', 'crypt run?', 'farming copper', 'hi', 'that skin is so cool', '2 more levels to go'],
+};
+const FR_NPC_NAMES = { elder: "Aldric l'Ancien", merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur', guide: 'Nils le Guide' };
+function itemName(id) { return I18N.lang === 'en' ? (EN_NAMES.item[id] || (typeof ITEMS !== 'undefined' && ITEMS[id] ? ITEMS[id].name : id)) : (typeof ITEMS !== 'undefined' && ITEMS[id] ? ITEMS[id].name : id); }
+function mobName(type) { return I18N.lang === 'en' ? (EN_NAMES.mob[type] || (typeof MOBS !== 'undefined' && MOBS[type] ? MOBS[type].name : type)) : (typeof MOBS !== 'undefined' && MOBS[type] ? MOBS[type].name : type); }
+function nodeName(type) { return I18N.lang === 'en' ? (EN_NAMES.node[type] || (typeof NODES !== 'undefined' && NODES[type] ? NODES[type].name : type)) : (typeof NODES !== 'undefined' && NODES[type] ? NODES[type].name : type); }
+function skillName(k) { return I18N.lang === 'en' ? (EN_NAMES.skill[k] ? EN_NAMES.skill[k][0] : k) : (typeof SKILLS !== 'undefined' && SKILLS[k] ? SKILLS[k].name : k); }
+function skillShort(k) { return I18N.lang === 'en' ? (EN_NAMES.skill[k] ? EN_NAMES.skill[k][1] : k) : (typeof SKILLS !== 'undefined' && SKILLS[k] ? SKILLS[k].short : k); }
+function cosmeticName(id) { return I18N.lang === 'en' ? (EN_NAMES.cosmetic[id] || (typeof COSMETICS !== 'undefined' && COSMETICS[id] ? COSMETICS[id].name : id)) : (typeof COSMETICS !== 'undefined' && COSMETICS[id] ? COSMETICS[id].name : id); }
+function slotName(slot) { return I18N.lang === 'en' ? (EN_NAMES.slot[slot] || slot) : (typeof COSMETIC_SLOTS !== 'undefined' && COSMETIC_SLOTS[slot] ? COSMETIC_SLOTS[slot] : slot); }
+function packName(id) { const p = typeof THEME_PACKS !== 'undefined' ? THEME_PACKS.find(x => x.id === id) : null; return I18N.lang === 'en' ? (EN_NAMES.pack[id] || (p ? p.name : id)) : (p ? p.name : id); }
+function gemPackName(id) { const p = typeof GEM_PACKS !== 'undefined' ? GEM_PACKS.find(x => x.id === id) : null; return I18N.lang === 'en' ? (EN_NAMES.gemPack[id] || (p ? p.name : id)) : (p ? p.name : id); }
+function gemPackTag(tag) { return I18N.lang === 'en' ? (EN_NAMES.gemTag[tag] || tag) : tag; }
+function gemPackPrice(price) { return I18N.lang === 'en' ? (EN_NAMES.gemPrice[price] || price) : price; }
+function zoneName(z) { return I18N.lang === 'en' ? (EN_NAMES.zone[z.key] || z.name) : z.name; }
+function npcNameById(id) { return I18N.lang === 'en' ? (EN_NAMES.npc[id] || id) : (FR_NPC_NAMES[id] || id); }
+function npcName(n) { return I18N.lang === 'en' ? (EN_NAMES.npc[n.id] || n.name) : n.name; }
+function questText(i) { return I18N.lang === 'en' ? (EN_NAMES.quest[i] || (typeof QUESTS !== 'undefined' && QUESTS[i] ? QUESTS[i].text : '')) : (typeof QUESTS !== 'undefined' && QUESTS[i] ? QUESTS[i].text : ''); }
+
 // Toutes les données de jeu. Ajouter un item, un monstre ou une recette = éditer ce fichier.
 const TILE = 40, ISO_Y = 0.78;
 
@@ -482,7 +711,7 @@ const AuthService = {
       body: JSON.stringify({ username, password }),
     });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(body.error || 'Erreur de connexion.');
+    if (!r.ok) throw new Error(body.error || t('acct_error'));
     this.user = body.user;
     SaveService._online = true;
     SaveService._checkedAt = Date.now();
@@ -510,7 +739,7 @@ const AuthService = {
 const PaymentService = {
   async purchase(packId) {
     const pack = GEM_PACKS.find(p => p.id === packId);
-    if (!pack) throw new Error('Pack inconnu');
+    if (!pack) throw new Error(t('pack_unknown'));
     const apiUrl = (window.VALOMBRE_API_URL || '').replace(/\/+$/, '');
     if (apiUrl) {
       const me = await AuthService.me();
@@ -521,7 +750,7 @@ const PaymentService = {
           body: JSON.stringify({ packId }),
         });
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.error || 'Paiement impossible pour le moment.');
+        if (!r.ok) throw new Error(body.error || t('pay_unavailable'));
         window.location = body.url;
         return { ok: true, redirect: true };
       }
@@ -569,15 +798,15 @@ const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#
 const WorldMap = {
   W: 80, H: 58, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
   zones: [
-    { name: 'Village de Valombre', x: 20, y: 17, w: 20, h: 14 },
-    { name: 'Forêt des Murmures', x: 3, y: 2, w: 58, h: 14 },
-    { name: 'Mine de Roc-Gris', x: 43, y: 16, w: 19, h: 17 },
-    { name: 'Landes sauvages', x: 3, y: 33, w: 39, h: 15 },
-    { name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
-    { name: 'Forêt Sombre', x: 64, y: 1, w: 16, h: 25 },
-    { name: 'Mines Profondes', x: 2, y: 50, w: 78, h: 8 },
-    { name: 'Cimes Gelées', x: 62, y: 26, w: 18, h: 11 },
-    { name: 'Marais des Brumes', x: 62, y: 38, w: 18, h: 12 },
+    { key: 'village', name: 'Village de Valombre', x: 20, y: 17, w: 20, h: 14 },
+    { key: 'forest', name: 'Forêt des Murmures', x: 3, y: 2, w: 58, h: 14 },
+    { key: 'mine', name: 'Mine de Roc-Gris', x: 43, y: 16, w: 19, h: 17 },
+    { key: 'moors', name: 'Landes sauvages', x: 3, y: 33, w: 39, h: 15 },
+    { key: 'crypt', name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
+    { key: 'darkforest', name: 'Forêt Sombre', x: 64, y: 1, w: 16, h: 25 },
+    { key: 'deepmines', name: 'Mines Profondes', x: 2, y: 50, w: 78, h: 8 },
+    { key: 'peaks', name: 'Cimes Gelées', x: 62, y: 26, w: 18, h: 11 },
+    { key: 'marsh', name: 'Marais des Brumes', x: 62, y: 38, w: 18, h: 12 },
   ],
   zoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); },
   build() {
@@ -825,6 +1054,8 @@ class Mob extends Actor {
 const BotManager = {
   actors: [],
   lines: ['gz !', 'qqn vend du fer ?', 'lvl up enfin', 'ce loup m\'a eu', 'joli dragonnet', 'on fait la crypte ?', 'je farm le cuivre', 'salut', 'trop beau ce skin', 'encore 2 niveaux'],
+  // Lignes anglaises (même ordre, même ton) : choisies selon la langue courante.
+  lines_en: EN_NAMES.botLines,
   init() {
     const defs = [
       ['xX_Kael_Xx', 'wood', { skin: 'skin_royal', pet: 'pet_cat', trail: 'trail_flowers' }],
@@ -853,7 +1084,7 @@ const BotManager = {
     for (const b of this.actors) {
       b.animate(dt);
       b.sayT -= dt;
-      if (b.sayT <= 0) { b.sayT = rand(7, 22); if (b.say) b.say = null; else if (Math.random() < .55) { b.say = pick(this.lines); b.sayT = 3; } }
+      if (b.sayT <= 0) { b.sayT = rand(7, 22); if (b.say) b.say = null; else if (Math.random() < .55) { b.say = pick(I18N.lang === 'en' ? this.lines_en : this.lines); b.sayT = 3; } }
       b.moving = b.followPath(dt);
       if (b.moving) continue;
       b.t -= dt;
@@ -952,7 +1183,7 @@ const Game = {
     if (this.state.lastDaily === today) return false;
     this.state.lastDaily = today;
     this.state.gems += 150;
-    Bus.emit('toast', 'Bonus du jour : +150 gemmes');
+    Bus.emit('toast', t('daily_bonus'));
     this.persist(); Bus.emit('change');
     return true;
   },
@@ -964,17 +1195,17 @@ const Game = {
     const before = this.level(sk);
     this.state.xp[sk] += n;
     const p = this.player;
-    FX.text(p.x, p.y - 78, `+${n} XP ${SKILLS[sk].short}`, SKILLS[sk].color);
+    FX.text(p.x, p.y - 78, `+${n} XP ${skillShort(sk)}`, SKILLS[sk].color);
     const after = this.level(sk);
     if (after > before) {
       FX.levelUp(p, this.state.cosmetics.levelfx);
       if (sk === 'combat') this.state.hp = this.maxHp();
       const unlocked = [
-        ...Object.values(NODES).filter(d => d.skill === sk && d.lvl > before && d.lvl <= after).map(d => d.name),
-        ...RECIPES.filter(r => sk === 'smith' && r.lvl > before && r.lvl <= after).map(r => ITEMS[r.out].name),
+        ...Object.entries(NODES).filter(([, d]) => d.skill === sk && d.lvl > before && d.lvl <= after).map(([type]) => nodeName(type)),
+        ...RECIPES.filter(r => sk === 'smith' && r.lvl > before && r.lvl <= after).map(r => itemName(r.out)),
       ];
       Bus.emit('levelup', { sk, lvl: after, unlocked });
-      if (sk === 'combat' && after >= 10 && !WorldMap.gate.open) { WorldMap.setGate(true); Bus.emit('toast', 'La porte de la Crypte s\'est ouverte !'); }
+      if (sk === 'combat' && after >= 10 && !WorldMap.gate.open) { WorldMap.setGate(true); Bus.emit('toast', t('gate_open')); }
       this.quest('level:' + sk, after, true);
     }
     Bus.emit('change');
@@ -994,9 +1225,9 @@ const Game = {
     s.qn = absolute ? n : s.qn + n;
     if (s.qn >= q.n) {
       s.gold += q.gold; s.quest++; s.qn = 0;
-      Bus.emit('toast', `Quête accomplie : +${q.gold} or`);
+      Bus.emit('toast', t('quest_done_toast', { n: q.gold }));
       if (s.quest >= QUESTS.length) {
-        Bus.emit('toast', 'Légende de Valombre ! Toutes les quêtes sont terminées.');
+        Bus.emit('toast', t('legend_toast'));
         FX.levelUp(this.player, 'lvl_fireworks');
       }
       this.syncQuest();
@@ -1027,12 +1258,12 @@ const Game = {
     this.give(g[slot]); g[slot] = null; this.persist(); Bus.emit('change');
   },
   use(id) {
-    if (!this.state.inv[id]) return Bus.emit('toast', 'Tu n\'en as plus');
-    if (this.state.hp >= this.maxHp()) return Bus.emit('toast', 'Tes PV sont déjà au maximum');
+    if (!this.state.inv[id]) return Bus.emit('toast', t('no_more'));
+    if (this.state.hp >= this.maxHp()) return Bus.emit('toast', t('hp_full'));
     this.take(id);
     this.state.hp = Math.min(this.maxHp(), this.state.hp + ITEMS[id].heal);
     FX.heal(this.player.x, this.player.y - 30);
-    FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} PV`, '#6dff8b');
+    FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} ${t('hp_short')}`, '#6dff8b');
   },
   craft(r) {
     if (!r) return;
@@ -1043,7 +1274,7 @@ const Game = {
     this.addXp('smith', r.xp);
     this.quest('craft:' + r.out);
     FX.burst(this.player.x, this.player.y - 30, ['#ffd257', '#ff7a1a'], 24);
-    Bus.emit('toast', `Fabriqué : ${ITEMS[r.out].name}`);
+    Bus.emit('toast', t('crafted', { name: itemName(r.out) }));
     this.persist();
   },
   sell(id) {
@@ -1051,7 +1282,7 @@ const Game = {
     this.take(id); this.state.gold += ITEMS[id].sell; this.persist(); Bus.emit('change');
   },
   buyPotion() {
-    if (this.state.gold < 30) return Bus.emit('toast', 'Il te faut 30 or');
+    if (this.state.gold < 30) return Bus.emit('toast', t('need_gold'));
     this.state.gold -= 30; this.give('potion'); this.persist();
   },
   // Clic / tap dans le monde (coordonnées bornées à la carte).
@@ -1104,14 +1335,14 @@ const Game = {
     if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.id === 'guide' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
     if (!t.alive) { this.action = null; return; }
     const def = t.def, lv = this.level(def.skill);
-    if (lv < def.lvl) { this.action = null; return Bus.emit('toast', `${def.name} : ${SKILLS[def.skill].name} niveau ${def.lvl} requis (tu es ${lv})`); }
+    if (lv < def.lvl) { this.action = null; return Bus.emit('toast', I18N.t('node_req', { node: nodeName(t.type), skill: skillName(def.skill), lvl: def.lvl, cur: lv })); }
     a.time += dt * (1 + (lv - 1) * .025);
     if (p.swing <= 0) { p.swing = 1; FX.burst(t.x, t.y - 30, [def.color], 5); }
     a.chip = (a.chip || 0) + dt; // copeaux / éclats continus pendant la récolte
     if (a.chip > .35) { a.chip = 0; FX.burst(t.x, t.y - 30, [def.color], 4, 60); }
     if (a.time >= def.time) {
       a.time = 0; this.give(def.item); this.addXp(def.skill, def.xp);
-      FX.text(p.x, p.y - 100, `+1 ${ITEMS[def.item].name}`, '#fff');
+      FX.text(p.x, p.y - 100, `+1 ${itemName(def.item)}`, '#fff');
       if (Math.random() < .4) { t.alive = false; t.t = def.respawn; this.action = null; }
       this.persist();
     }
@@ -1127,8 +1358,8 @@ const Game = {
     if (m.hp <= 0) {
       m.alive = false; m.t = m.def.respawn; m.target = null; this.action = null;
       const g = randi(...m.def.gold); this.state.gold += g;
-      FX.text(m.x, top - 24, `+${g} or`, '#ffd257');
-      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${ITEMS[id].name}`, ITEMS[id].color); } });
+      FX.text(m.x, top - 24, t('gain_gold', { n: g }), '#ffd257');
+      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${itemName(id)}`, ITEMS[id].color); } });
       FX.burst(m.x, m.y - 25, ['#fff', '#ffd257'], 28);
       this.quest('kill:' + m.type); this.addXp('combat', m.def.xp);
       // enchaîne sur le prochain monstre du même type à proximité
@@ -1144,13 +1375,13 @@ const Game = {
     FX.text(p.x, p.y - 65, `-${dmg}`, '#ff5d5d');
     if (s.hp < this.maxHp() * .3 && !this._lowHp) {
       this._lowHp = true;
-      Bus.emit('toast', (s.inv.potion || s.inv.elixir) ? 'PV faibles ! Utilise une potion (bouton Soin).' : 'PV faibles ! Achète des potions chez Mira, la marchande.');
+      Bus.emit('toast', (s.inv.potion || s.inv.elixir) ? t('low_hp_potion') : t('low_hp_shop'));
     }
     if (!this.action && !p.path.length && !p.moving) this.action = { t: m, time: 0, repath: 0 };
     if (s.hp <= 0) {
       s.hp = this.maxHp(); p.x = 31 * TILE; p.y = 26.5 * TILE; p.path = []; this.action = null;
       this.mobs.forEach(o => { if (o.target === p) { o.target = null; o.hp = o.def.hp; } });
-      Bus.emit('toast', 'K.O. ! Tu te réveilles au village, sans rien perdre.');
+      Bus.emit('toast', t('ko'));
     }
   },
 };
@@ -1447,7 +1678,7 @@ const Renderer = {
     for (const n of WorldMap.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
     for (const n of WorldMap.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
     for (const m of Game.mobs) if (m.alive && vis(m)) list.push({ y: m.y, f: () => this.mob(m) });
-    const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: 'Toi', me: true },
+    const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: t('char_name'), me: true },
       ...BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name }))];
     for (const ch of chars) {
       const a = ch.ref, pet = this.updatePet(ch, dt);
@@ -1575,7 +1806,7 @@ const Renderer = {
   npc(n) {
     this.at(n.x, n.y, () => {
       drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1, npc: n.id });
-      this.label(n.name, -76, '#ffd257');
+      this.label(npcName(n), -76, '#ffd257');
       this.label(n.id === 'elder' ? '!' : n.id === 'merchant' ? '$' : '?', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
     });
   },
@@ -1648,7 +1879,7 @@ const Renderer = {
         if (Math.sin(this.t * 3 + n.seed * 9) > .6) { c.fillStyle = `rgba(255,255,255,.8)`; c.fillRect(-12, -22, 3, 3); }
       }
       const top = d.kind === 'tree' ? -112 : -46;
-      if (Game.level(d.skill) < d.lvl) this.label(`Niv. ${d.lvl}`, top, '#ff9a8d', 12);
+      if (Game.level(d.skill) < d.lvl) this.label(t('node_level', { n: d.lvl }), top, '#ff9a8d', 12);
       if (act && act.t === n && act.time > 0) this.bar(top + 6, act.time / d.time, 44, SKILLS[d.skill].color);
     });
   },
@@ -1780,7 +2011,7 @@ const Renderer = {
       }
       c.restore();
       const top = ({ slime: -48, wolf: -68, shadow: -68, frostwolf: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, wraith: -110, dragon: -122, yeti: -104, wisp: -72, hydra: -118, frostking: -140 }[m.type] || -70) * s;
-      this.label(`${m.def.name} · niv. ${m.def.lvl}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
+      this.label(`${mobName(m.type)} · ${I18N.t('mob_level', { lvl: m.def.lvl })}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
       if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
     });
   },
@@ -1800,7 +2031,7 @@ const Renderer = {
           circ(0, -12, 44, `rgba(255,140,40,${.16 + .06 * Math.sin(this.t * 4)})`);
           c.fillStyle = '#5d3d20'; c.fillRect(-14, -14, 28, 20);
           c.fillStyle = '#3d434a'; c.fillRect(-12, -30, 24, 16); c.fillRect(-27, -42, 54, 15);
-          this.label('Forge', -60, '#ffb02e', 14); break;
+          this.label(t('prop_forge'), -60, '#ffb02e', 14); break;
         case 'fountain':
           c.fillStyle = '#9b968c'; c.beginPath(); c.ellipse(0, -5, 36, 21, 0, 0, 7); c.fill();
           c.fillStyle = '#4fa3c7'; c.beginPath(); c.ellipse(0, -9, 28, 15, 0, 0, 7); c.fill();
@@ -1879,7 +2110,7 @@ const Renderer = {
     this.at(WorldMap.gate.x, WorldMap.gate.y + 30, () => {
       c.fillStyle = 'rgba(179,107,255,.35)'; c.fillRect(-18, -96, 36, 110);
       c.fillStyle = '#2a2230'; for (let i = 0; i < 5; i++) c.fillRect(-18 + i * 8, -96, 4, 110);
-      this.label('Crypte · Combat 10', -108, '#e4c6ff', 13);
+      this.label(t('gate_label'), -108, '#e4c6ff', 13);
     });
   },
   target() {
@@ -1922,7 +2153,7 @@ const UI = {
     Bus.on('open', id => this.show(id));
     Bus.on('levelup', e => {
       const b = $('#levelup');
-      b.innerHTML = `<b>Niveau ${e.lvl}</b><span>${SKILLS[e.sk].name}</span>` + (e.unlocked.length ? `<i>Débloqué : ${e.unlocked.join(', ')}</i>` : '');
+      b.innerHTML = `<b>${t('levelup_level', { lvl: e.lvl })}</b><span>${skillName(e.sk)}</span>` + (e.unlocked.length ? `<i>${t('levelup_unlocked', { list: e.unlocked.join(', ') })}</i>` : '');
       b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
     });
     document.addEventListener('click', e => {
@@ -1931,6 +2162,13 @@ const UI = {
     });
     // Etat de session au demarrage (mode connecte uniquement).
     AuthService.me().then(() => { this.dirty = true; });
+    this.applyStaticI18n();
+  },
+  // Textes statiques du HTML (hint, dock, bouton Fermer, bascule de langue) :
+  // ils vivent dans index.html avec data-i18n, on les traduit ici et a chaque bascule.
+  applyStaticI18n() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   },
   toast(m) {
     const d = document.createElement('div'); d.textContent = m; $('#toasts').appendChild(d);
@@ -1952,7 +2190,8 @@ const UI = {
       case 'potion': return Game.buyPotion();
       case 'tab': this.tab = id; break;
       case 'view': this.shopView = id; this.open = 'shop'; this.confirmId = null; break;
-      case 'wear': Shop.equip(id); this.toast(`Équipé : ${COSMETICS[id].name}`); break;
+      case 'lang': setLang(I18N.lang === 'fr' ? 'en' : 'fr'); this.applyStaticI18n(); break;
+      case 'wear': Shop.equip(id); this.toast(t('toast_equipped', { name: cosmeticName(id) })); break;
       case 'unwear': Shop.unequip(id); break;
       case 'ask': this.confirmId = id; break;
       case 'cancel': this.confirmId = null; break;
@@ -1961,15 +2200,15 @@ const UI = {
         const ids = p ? p.items : [id], price = p ? Shop.packPrice(p) : COSMETICS[id].price;
         this.confirmId = null;
         if (Shop.buy(ids, price)) {
-          this.toast(`${p ? p.name : COSMETICS[id].name} : acheté et équipé`);
+          this.toast(t('toast_bought_equipped', { name: p ? packName(p.id) : cosmeticName(id) }));
           FX.levelUp(Game.player, S.cosmetics.levelfx);
-        } else { this.toast(`Il te manque ${price - S.gems} gemmes`); this.shopView = 'gems'; }
+        } else { this.toast(t('toast_missing_gems', { n: price - S.gems })); this.shopView = 'gems'; }
         break;
       }
       case 'gems': {
         if (this.busy) return;
         this.busy = id; this.dirty = true;
-        return Shop.buyGems(id).then(r => this.toast(r.redirect ? 'Redirection vers le paiement securise…' : `+${r.gems} gemmes (achat simule)`)).catch(e => this.toast(e.message || 'Achat impossible pour le moment')).finally(() => { this.busy = false; this.dirty = true; });
+        return Shop.buyGems(id).then(r => this.toast(r.redirect ? t('toast_redirect') : t('toast_gems_sim', { n: r.gems }))).catch(e => this.toast(e.message || t('toast_purchase_fail'))).finally(() => { this.busy = false; this.dirty = true; });
       }
       case 'acct-mode': this.acctMode = id; this.acctError = null; break;
       case 'login':
@@ -1977,7 +2216,7 @@ const UI = {
         if (this.acctBusy) return;
         const u = ($('#acct-user') || {}).value || '';
         const p = ($('#acct-pass') || {}).value || '';
-        if (!u.trim() || !p) { this.acctError = 'Nom de joueur et mot de passe requis.'; break; }
+        if (!u.trim() || !p) { this.acctError = t('acct_required'); break; }
         this.acctBusy = true; this.acctError = null; this.dirty = true;
         return AuthService[a](u.trim(), p).then(async () => {
           const sync = await SaveService.syncAfterLogin();
@@ -1987,15 +2226,15 @@ const UI = {
             Game.player.x = Game.state.x; Game.player.y = Game.state.y;
             Bus.emit('change');
           }
-          this.toast(sync && sync.migrated ? 'Compte cree, progression envoyee sur le serveur.' : `Bienvenue, ${AuthService.user.username}.`);
-        }).catch(e => { this.acctError = e.message || 'Erreur de connexion.'; })
+          this.toast(sync && sync.migrated ? t('toast_account_created') : t('toast_welcome_user', { name: AuthService.user.username }));
+        }).catch(e => { this.acctError = e.message || t('acct_error'); })
           .finally(() => { this.acctBusy = false; this.dirty = true; });
       }
       case 'logout': {
         if (this.acctBusy) return;
         this.acctBusy = true;
         return AuthService.logout().then(() => {
-          this.toast('Deconnecte. Ta progression reste sauvegardee dans ce navigateur.');
+          this.toast(t('toast_logout'));
         }).finally(() => { this.acctBusy = false; this.dirty = true; });
       }
       case 'testfx': {
@@ -2017,14 +2256,14 @@ const UI = {
     $('#hp i').style.width = Math.max(0, S.hp / mh * 100) + '%';
     $('#hp span').textContent = `${Math.ceil(Math.max(0, S.hp))} / ${mh}`;
     const z = WorldMap.zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
-    $('#zone').textContent = z ? z.name : 'Terres de Valombre';
+    $('#zone').textContent = z ? zoneName(z) : t('zone_fallback');
     if (!this.dirty) return;
     this.dirty = false;
-    $('#gold').textContent = S.gold.toLocaleString('fr-CA');
-    $('#gems').textContent = S.gems.toLocaleString('fr-CA');
+    $('#gold').textContent = fmtNum(S.gold);
+    $('#gems').textContent = fmtNum(S.gems);
     $('#potions').textContent = (S.inv.potion || 0) + (S.inv.elixir || 0);
     const q = QUESTS[S.quest];
-    $('#quest').innerHTML = q ? `<small>Quête ${S.quest + 1}/${QUESTS.length} · +${q.gold} or</small>${q.text}${q.n > 1 ? ` <b>${Math.min(S.qn, q.n)}/${q.n}</b>` : ''}` : '<small>Quêtes terminées</small>Tu es la légende de Valombre';
+    $('#quest').innerHTML = q ? `<small>${t('quest_line', { i: S.quest + 1, total: QUESTS.length, gold: q.gold })}</small>${questText(S.quest)}${q.n > 1 ? ` <b>${Math.min(S.qn, q.n)}/${q.n}</b>` : ''}` : `<small>${t('quests_done_title')}</small>${t('quests_done_text')}`;
     if (this.open) this.render();
   },
   render() {
@@ -2034,7 +2273,7 @@ const UI = {
       const u = $('#acct-user'), p = $('#acct-pass');
       if (u || p) draft = { user: u ? u.value : '', pass: p ? p.value : '' };
     }
-    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur', guide: 'Nils le Guide', account: 'Compte' };
+    const titles = { bag: t('title_bag'), skills: t('title_skills'), profile: t('title_profile'), shop: t('title_shop'), wardrobe: t('title_wardrobe'), forge: t('title_forge'), elder: npcNameById('elder'), merchant: npcNameById('merchant'), ranger: npcNameById('ranger'), guide: npcNameById('guide'), account: t('title_account') };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
     if (draft) {
@@ -2075,125 +2314,125 @@ const UI = {
   look(cos, w, h) { return `<canvas data-look='${JSON.stringify(cos)}' data-w="${w}" data-h="${h}"></canvas>`; },
   v_bag() {
     const inv = Object.entries(Game.state.inv);
-    if (!inv.length) return '<p class="empty">Ton sac est vide. Va couper un arbre au nord.</p>';
+    if (!inv.length) return `<p class="empty">${t('bag_empty')}</p>`;
     return '<div class="list">' + inv.map(([id, n]) => {
-      const it = ITEMS[id], info = it.atk ? `+${it.atk} attaque` : it.def ? `+${it.def} défense` : it.heal ? `Soigne ${it.heal} PV` : 'Ressource';
-      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">Équiper</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">Boire</button>` : '';
-      return `<div class="row">${this.icon(id)}<div><b>${it.name}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
+      const it = ITEMS[id], info = it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
+      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">${t('equip_btn')}</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">${t('use_btn')}</button>` : '';
+      return `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
     }).join('') + '</div>';
   },
   v_skills() {
     return '<div class="list">' + Object.entries(SKILLS).map(([k, s]) => {
       const l = Game.level(k), x = Game.state.xp[k], a = xpFor(l), b = xpFor(l + 1);
-      const next = k === 'smith' ? RECIPES.filter(r => r.lvl > l).map(r => [r.lvl, ITEMS[r.out].name]) : Object.values(NODES).filter(d => d.skill === k && d.lvl > l).map(d => [d.lvl, d.name]);
-      if (k === 'combat' && l < 10) next.push([10, 'Crypte du Dragon']);
-      return `<div class="skill"><div class="sk-top"><b>${s.name}</b><em>Niv. ${l}</em></div>
+      const next = k === 'smith' ? RECIPES.filter(r => r.lvl > l).map(r => [r.lvl, itemName(r.out)]) : Object.entries(NODES).filter(([, d]) => d.skill === k && d.lvl > l).map(([type, d]) => [d.lvl, nodeName(type)]);
+      if (k === 'combat' && l < 10) next.push([10, t('crypt_unlock')]);
+      return `<div class="skill"><div class="sk-top"><b>${skillName(k)}</b><em>${t('level_short', { n: l })}</em></div>
         <div class="meter"><i style="width:${(x - a) / (b - a) * 100}%;background:${s.color}"></i></div>
-        <small>${x - a} / ${b - a} XP${next[0] ? ` · Niv. ${next[0][0]} : ${next[0][1]}` : ''}</small></div>`;
+        <small>${x - a} / ${b - a} XP${next[0] ? t('skill_next', { lvl: next[0][0], name: next[0][1] }) : ''}</small></div>`;
     }).join('') + '</div>';
   },
   v_profile() {
-    const S = Game.state, slots = { weapon: 'Arme', body: 'Armure', head: 'Casque' };
+    const S = Game.state, slots = { weapon: t('slot_weapon'), body: t('slot_body'), head: t('slot_head') };
     return `<div class="stage">${this.look(S.cosmetics, 280, 230)}</div>
-      <div class="stats"><span>PV <b>${Game.maxHp()}</b></span><span>Attaque <b>${Game.atk()}</b></span><span>Défense <b>${Game.def()}</b></span></div>
-      <h3>Équipement</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
-        ? `<div class="row">${this.icon(S.gear[k])}<div><b>${ITEMS[S.gear[k]].name}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">Retirer</button></div>`
-        : `<div class="row"><span class="ico off"></span><div><b>Vide</b><small>${n}</small></div></div>`).join('')}</div>
-      <h3>Apparence</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
+      <div class="stats"><span>${t('stat_hp')} <b>${Game.maxHp()}</b></span><span>${t('stat_atk_label')} <b>${Game.atk()}</b></span><span>${t('stat_def_label')} <b>${Game.def()}</b></span></div>
+      <h3>${t('equip_title')}</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
+        ? `<div class="row">${this.icon(S.gear[k])}<div><b>${itemName(S.gear[k])}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">${t('remove_btn')}</button></div>`
+        : `<div class="row"><span class="ico off"></span><div><b>${t('empty_slot')}</b><small>${n}</small></div></div>`).join('')}</div>
+      <h3>${t('appearance_title')}</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
         const id = S.cosmetics[k];
-        return `<div class="row"><div><b>${id ? COSMETICS[id].name : 'Aucun'}</b><small>${n}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">Retirer</button>` : ''}</div>`;
+        return `<div class="row"><div><b>${id ? cosmeticName(id) : t('none_word')}</b><small>${slotName(k)}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">${t('remove_btn')}</button>` : ''}</div>`;
       }).join('')}</div>
-      <button class="wide" data-a="open" data-id="wardrobe">Ouvrir la garde-robe</button>
-      <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? 'Confirmer : tout effacer' : 'Recommencer la partie'}</button>`;
+      <button class="wide" data-a="open" data-id="wardrobe">${t('open_wardrobe')}</button>
+      <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? t('reset_confirm') : t('reset_game')}</button>`;
   },
   v_account() {
     if (!AuthService.enabled) {
-      return `<p class="lead">Tu joues en invité.</p>
-        <p class="note">Ta progression est sauvegardee dans ce navigateur uniquement. Pour la retrouver sur un autre appareil et acheter des gemmes pour vrai, il faut jouer sur le serveur Valombre.</p>`;
+      return `<p class="lead">${t('acct_guest_lead')}</p>
+        <p class="note">${t('acct_guest_note')}</p>`;
     }
     if (AuthService.user) {
-      return `<p class="lead">Connecté en tant que <b>${AuthService.user.username}</b>.</p>
-        <p class="note">Ta progression est sauvegardee sur le serveur : elle te suit sur tous tes appareils. Une copie reste aussi dans ce navigateur.</p>
-        <button class="wide" data-a="logout" ${this.acctBusy ? 'disabled' : ''}>Se déconnecter</button>`;
+      return `<p class="lead">${t('acct_connected_lead', { name: `<b>${AuthService.user.username}</b>` })}</p>
+        <p class="note">${t('acct_connected_note')}</p>
+        <button class="wide" data-a="logout" ${this.acctBusy ? 'disabled' : ''}>${t('logout_btn')}</button>`;
     }
     const m = this.acctMode;
-    return `<p class="note">Un compte sauvegarde ta progression sur le serveur et permet d'acheter des gemmes pour vrai (Stripe, mode test). Sans compte, tu joues en invité : tout reste dans ce navigateur.</p>
-      <div class="seg">${[['login', 'Connexion'], ['register', 'Créer un compte']].map(([k, n]) => `<button data-a="acct-mode" data-id="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <label class="field">Nom de joueur
-        <input id="acct-user" type="text" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères">
+    return `<p class="note">${t('acct_intro')}</p>
+      <div class="seg">${[['login', t('acct_login_tab')], ['register', t('acct_register_tab')]].map(([k, n]) => `<button data-a="acct-mode" data-id="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <label class="field">${t('acct_user_label')}
+        <input id="acct-user" type="text" autocomplete="username" maxlength="20" placeholder="${t('acct_user_ph')}">
       </label>
-      <label class="field">Mot de passe
-        <input id="acct-pass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}" placeholder="8 caractères minimum">
+      <label class="field">${t('acct_pass_label')}
+        <input id="acct-pass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}" placeholder="${t('acct_pass_ph')}">
       </label>
       ${this.acctError ? `<p class="error">${this.acctError}</p>` : ''}
-      <button class="wide" data-a="${m}" ${this.acctBusy ? 'disabled' : ''}>${this.acctBusy ? 'Patiente…' : m === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>`;
+      <button class="wide" data-a="${m}" ${this.acctBusy ? 'disabled' : ''}>${this.acctBusy ? t('acct_wait') : m === 'login' ? t('acct_login_btn') : t('acct_register_btn')}</button>`;
   },
   tabs(ownedOnly) {
-    return `<div class="tabs">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    return `<div class="tabs">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${this.tab === k ? 'on' : ''}">${slotName(k)}</button>`).join('')}</div>`;
   },
   buyBtn(id, price) {
     return this.confirmId === id
-      ? `<div class="confirm"><button data-a="buy" data-id="${id}">Confirmer</button><button class="ghost" data-a="cancel">Annuler</button></div>`
-      : `<button class="buy" data-a="ask" data-id="${id}"><span class="gem"></span>${price.toLocaleString('fr-CA')}</button>`;
+      ? `<div class="confirm"><button data-a="buy" data-id="${id}">${t('confirm_btn')}</button><button class="ghost" data-a="cancel">${t('cancel_btn')}</button></div>`
+      : `<button class="buy" data-a="ask" data-id="${id}"><span class="gem"></span>${fmtNum(price)}</button>`;
   },
   v_shop() {
     const S = Game.state, v = this.shopView;
-    let h = `<div class="seg">${[['items', 'Cosmétiques'], ['packs', 'Packs'], ['gems', 'Gemmes']].map(([k, n]) => `<button data-a="view" data-id="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    let h = `<div class="seg">${[['items', t('shop_tab_items')], ['packs', t('shop_tab_packs')], ['gems', t('shop_tab_gems')]].map(([k, n]) => `<button data-a="view" data-id="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (v === 'gems') {
       const note = !AuthService.enabled
-        ? 'Mode démo : aucun paiement réel n\'est effectué.'
+        ? t('shop_gems_demo')
         : AuthService.user
-          ? 'Paiement réel par carte, via Stripe (mode test). Les gemmes sont créditées après confirmation du paiement.'
-          : 'Connecte-toi depuis le menu Compte pour payer pour vrai. Sans connexion, l\'achat reste simulé.';
+          ? t('shop_gems_real')
+          : t('shop_gems_login');
       return h + `<p class="note">${note}</p><div class="list">${GEM_PACKS.map(p => `
-      <div class="gempack">${p.tag ? `<i>${p.tag}</i>` : ''}<span class="gem big"></span><div><b>${p.name}</b><small>${p.gems.toLocaleString('fr-CA')} gemmes · ${p.price}</small></div>
-      <button data-a="gems" data-id="${p.id}" ${this.busy ? 'disabled' : ''}>${this.busy === p.id ? 'Paiement…' : 'Acheter un pack'}</button></div>`).join('')}</div>`;
+      <div class="gempack">${p.tag ? `<i>${gemPackTag(p.tag)}</i>` : ''}<span class="gem big"></span><div><b>${gemPackName(p.id)}</b><small>${fmtNum(p.gems)} ${t('gems_word')} · ${gemPackPrice(p.price)}</small></div>
+      <button data-a="gems" data-id="${p.id}" ${this.busy ? 'disabled' : ''}>${this.busy === p.id ? t('paying') : t('buy_pack_btn')}</button></div>`).join('')}</div>`;
     }
     if (v === 'packs') return h + `<div class="list">${THEME_PACKS.map(p => {
       const cos = {}; p.items.forEach(id => { if (!['levelfx', 'critfx'].includes(COSMETICS[id].slot)) cos[COSMETICS[id].slot] = id; });
       const owned = p.items.every(id => Shop.owns(id));
-      return `<div class="pack">${this.look(cos, 280, 175)}<b>${p.name}</b><small>${p.items.map(id => COSMETICS[id].name).join(' · ')}</small>
-        ${owned ? '<span class="owned">Dans ta garde-robe</span>' : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
+      return `<div class="pack">${this.look(cos, 280, 175)}<b>${packName(p.id)}</b><small>${p.items.map(id => cosmeticName(id)).join(' · ')}</small>
+        ${owned ? `<span class="owned">${t('owned_pack')}</span>` : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
     }).join('')}</div>`;
     return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab).map(([id, c]) => this.card(id, c)).join('')}</div>`;
   },
   card(id, c) {
     const on = Game.state.cosmetics[c.slot] === id;
-    const btn = !Shop.owns(id) ? this.buyBtn(id, c.price) : on ? `<button class="ghost" data-a="unwear" data-id="${c.slot}">Retirer</button>` : `<button data-a="wear" data-id="${id}">Équiper</button>`;
-    const test = ['levelfx', 'critfx'].includes(c.slot) ? `<button class="ghost" data-a="testfx" data-id="${id}">Essayer en jeu</button>` : '';
-    return `<div class="card" style="--r:${RARITY[c.rarity]}">${this.look({ ...Game.state.cosmetics, levelfx: null, critfx: null, [c.slot]: id }, 128, 132)}<b>${c.name}</b>${btn}${test}</div>`;
+    const btn = !Shop.owns(id) ? this.buyBtn(id, c.price) : on ? `<button class="ghost" data-a="unwear" data-id="${c.slot}">${t('remove_btn')}</button>` : `<button data-a="wear" data-id="${id}">${t('equip_btn')}</button>`;
+    const test = ['levelfx', 'critfx'].includes(c.slot) ? `<button class="ghost" data-a="testfx" data-id="${id}">${t('try_fx')}</button>` : '';
+    return `<div class="card" style="--r:${RARITY[c.rarity]}">${this.look({ ...Game.state.cosmetics, levelfx: null, critfx: null, [c.slot]: id }, 128, 132)}<b>${cosmeticName(id)}</b>${btn}${test}</div>`;
   },
   v_wardrobe() {
     const mine = Object.entries(COSMETICS).filter(([id, c]) => c.slot === this.tab && Shop.owns(id));
     return this.tabs() + (mine.length ? `<div class="grid">${mine.map(([id, c]) => this.card(id, c)).join('')}</div>`
-      : `<p class="empty">Rien dans cette catégorie pour l'instant.</p><button class="wide" data-a="view" data-id="items">Voir la boutique</button>`);
+      : `<p class="empty">${t('wardrobe_empty')}</p><button class="wide" data-a="view" data-id="items">${t('wardrobe_see_shop')}</button>`);
   },
   v_forge() {
     const lv = Game.level('smith'), inv = Game.state.inv;
-    return `<p class="note">Forge niveau ${lv}</p><div class="list">${RECIPES.map(r => {
+    return `<p class="note">${t('forge_level', { n: lv })}</p><div class="list">${RECIPES.map(r => {
       const ok = lv >= r.lvl && Object.entries(r.in).every(([k, n]) => (inv[k] || 0) >= n);
-      return `<div class="row ${lv < r.lvl ? 'locked' : ''}">${this.icon(r.out)}<div><b>${ITEMS[r.out].name}</b><small>${lv < r.lvl ? `Forge niveau ${r.lvl} requis` : Object.entries(r.in).map(([k, n]) => `${ITEMS[k].name} ${inv[k] || 0}/${n}`).join(' · ')}</small></div>
-        <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>Forger</button></div>`;
+      return `<div class="row ${lv < r.lvl ? 'locked' : ''}">${this.icon(r.out)}<div><b>${itemName(r.out)}</b><small>${lv < r.lvl ? t('forge_level_req', { n: r.lvl }) : Object.entries(r.in).map(([k, n]) => `${itemName(k)} ${inv[k] || 0}/${n}`).join(' · ')}</small></div>
+        <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>${t('forge_btn')}</button></div>`;
     }).join('')}</div>`;
   },
   v_merchant() {
     const inv = Object.entries(Game.state.inv);
-    return `<div class="list"><div class="row">${this.icon('potion')}<div><b>Potion</b><small>Soigne 45 PV</small></div><button data-a="potion">Acheter · 30 or</button></div></div>
-      <h3>Vendre</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${ITEMS[id].name}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">Vendre 1 · ${ITEMS[id].sell} or</button></div>`).join('')}</div>` : '<p class="empty">Rien à vendre pour l\'instant.</p>'}`;
+    return `<div class="list"><div class="row">${this.icon('potion')}<div><b>${itemName('potion')}</b><small>${t('stat_heal', { n: ITEMS.potion.heal })}</small></div><button data-a="potion">${t('merchant_buy_potion')}</button></div></div>
+      <h3>${t('sell_title')}</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">${t('sell_one', { n: ITEMS[id].sell })}</button></div>`).join('')}</div>` : `<p class="empty">${t('merchant_empty')}</p>`}`;
   },
   v_elder() {
-    return `<p class="lead">Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.</p>
-      <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+    return `<p class="lead">${t('elder_lead')}</p>
+      <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${questText(i)}</b><small>${i < Game.state.quest ? t('quest_done') : t('quest_reward', { n: q.gold })}</small></div></div>`).join('')}</div>`;
   },
   v_ranger() {
     const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 8);
-    return `<p class="lead">La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.</p>
-      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+    return `<p class="lead">${t('ranger_lead')}</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${questText(i)}</b><small>${i < Game.state.quest ? t('quest_done') : t('quest_reward', { n: q.gold })}</small></div></div>`).join('')}</div>`;
   },
   v_guide() {
     const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 14);
-    return `<p class="lead">Bienvenue au bout du monde, voyageur. Au nord, les Cimes Gelées : le bois givré et la glace éternelle y attendent les bûcherons et les mineurs aguerris, mais les loups de givre, les yétis et le Roi des Glaces lui-même montent la garde. Au sud, le Marais des Brumes : le bois de brume et les cristaux de brume y poussent entre les feux follets et les hydres. Forge la Lame du Roi des Glaces à l'enclume du village, et reviens me raconter ta victoire.</p>
-      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+    return `<p class="lead">${t('guide_lead')}</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${questText(i)}</b><small>${i < Game.state.quest ? t('quest_done') : t('quest_reward', { n: q.gold })}</small></div></div>`).join('')}</div>`;
   },
 };
 </script>
@@ -2275,9 +2514,9 @@ const HUD = {
     this.root = document.createElement('div');
     this.root.id = 'hud-star';
     this.root.innerHTML =
-      '<canvas id="hud-portrait" width="64" height="64" aria-label="Portrait du joueur"></canvas>' +
+      `<canvas id="hud-portrait" width="64" height="64" aria-label="${t('hud_portrait_aria')}"></canvas>` +
       '<div class="hud-col">' +
-        '<div class="hud-name"><b id="hud-name">Toi</b><span id="hud-lvl"></span></div>' +
+        `<div class="hud-name"><b id="hud-name">${t('hud_name')}</b><span id="hud-lvl"></span></div>` +
         '<div class="hud-bar hud-hp"><i id="hud-hp-fill"></i><span id="hud-hp-txt"></span></div>' +
         '<div class="hud-bar hud-xp"><i id="hud-xp-fill"></i><span id="hud-xp-txt"></span></div>' +
         '<div class="hud-money"><span><i class="coin"></i><b id="hud-gold"></b></span><span><i class="gem"></i><b id="hud-gems"></b></span></div>' +
@@ -2288,12 +2527,14 @@ const HUD = {
     app.appendChild(this.hotbar);
     this.els = {
       portrait: document.getElementById('hud-portrait'),
+      name: document.getElementById('hud-name'),
       lvl: document.getElementById('hud-lvl'),
       hpFill: document.getElementById('hud-hp-fill'), hpTxt: document.getElementById('hud-hp-txt'),
       xpFill: document.getElementById('hud-xp-fill'), xpTxt: document.getElementById('hud-xp-txt'),
       gold: document.getElementById('hud-gold'), gems: document.getElementById('hud-gems'),
     };
     this.buildHotbar();
+    this._lang = I18N.lang; // langue des libellés de la hotbar ; refresh() reconstruit si elle change
     if (typeof Bus !== 'undefined') Bus.on('change', () => this.refresh());
     setInterval(() => this.refresh(), 250);
     this.refresh();
@@ -2315,14 +2556,16 @@ const HUD = {
   // avant Game.init() dans main.js) : cases vides en attendant.
   slotDefs() {
     const s = (typeof Game !== 'undefined' && Game.state) || { gear: {}, inv: {} };
+    const hp = t('hp_short');
+    const flask = id => `${itemName(id)} (+${ITEMS[id].heal} ${hp})`;
     return [
-      { key: 'weapon', kind: 'sword', id: s.gear.weapon, label: 'Arme équipée', act: () => Bus.emit('open', 'profile') },
-      { key: 'body', kind: 'body', id: s.gear.body, label: 'Armure équipée', act: () => Bus.emit('open', 'profile') },
-      { key: 'head', kind: 'head', id: s.gear.head, label: 'Casque équipé', act: () => Bus.emit('open', 'profile') },
-      { key: 'potion', kind: 'flask', id: 'potion', n: s.inv.potion || 0, label: 'Potion (+45 PV)', act: () => Game.use('potion') },
-      { key: 'elixir', kind: 'flask', id: 'elixir', n: s.inv.elixir || 0, label: 'Élixir (+140 PV)', act: () => Game.use('elixir') },
-      { key: 'darkelixir', kind: 'flask', id: 'darkelixir', n: s.inv.darkelixir || 0, label: 'Élixir sombre (+200 PV)', act: () => Game.use('darkelixir') },
-      { key: 'royalelixir', kind: 'flask', id: 'royalelixir', n: s.inv.royalelixir || 0, label: 'Élixir royal (+320 PV)', act: () => Game.use('royalelixir') },
+      { key: 'weapon', kind: 'sword', id: s.gear.weapon, label: t('hud_slot_weapon'), act: () => Bus.emit('open', 'profile') },
+      { key: 'body', kind: 'body', id: s.gear.body, label: t('hud_slot_body'), act: () => Bus.emit('open', 'profile') },
+      { key: 'head', kind: 'head', id: s.gear.head, label: t('hud_slot_head'), act: () => Bus.emit('open', 'profile') },
+      { key: 'potion', kind: 'flask', id: 'potion', n: s.inv.potion || 0, label: flask('potion'), act: () => Game.use('potion') },
+      { key: 'elixir', kind: 'flask', id: 'elixir', n: s.inv.elixir || 0, label: flask('elixir'), act: () => Game.use('elixir') },
+      { key: 'darkelixir', kind: 'flask', id: 'darkelixir', n: s.inv.darkelixir || 0, label: flask('darkelixir'), act: () => Game.use('darkelixir') },
+      { key: 'royalelixir', kind: 'flask', id: 'royalelixir', n: s.inv.royalelixir || 0, label: flask('royalelixir'), act: () => Game.use('royalelixir') },
     ];
   },
   buildHotbar() {
@@ -2357,7 +2600,7 @@ const HUD = {
       b.classList.toggle('equipped', !!def.id && def.n === undefined);
       cv.style.opacity = (!owned || n === 0) ? '.35' : '1';
       cnt.textContent = def.n !== undefined && n > 0 ? 'x' + n : '';
-      b.title = def.label + (def.n !== undefined ? ` (${n})` : it ? ` : ${it.name}` : ' : vide');
+      b.title = def.label + (def.n !== undefined ? ` (${n})` : it ? ` : ${itemName(def.id)}` : t('hud_empty_suffix'));
     });
   },
   refreshPortrait() {
@@ -2378,11 +2621,14 @@ const HUD = {
   refresh() {
     if (typeof Game === 'undefined' || !Game.state) return;
     const s = Game.state;
+    // Bascule de langue : reconstruire la hotbar (ses libellés sont figés à la création).
+    if (this._lang !== I18N.lang) { this._lang = I18N.lang; this.buildHotbar(); }
     this.refreshPortrait();
     const mh = Game.maxHp(), hp = Math.max(0, s.hp);
     this.els.hpFill.style.width = Math.max(0, hp / mh * 100) + '%';
     this.els.hpTxt.textContent = `${Math.ceil(hp)} / ${mh}`;
-    this.els.lvl.textContent = `Combat niv. ${Game.level('combat')}`;
+    this.els.name.textContent = t('hud_name');
+    this.els.lvl.textContent = t('hud_combat_lvl', { n: Game.level('combat') });
     // Barre XP : la compétence la plus proche de son prochain niveau.
     let best = null;
     for (const sk of Object.keys(SKILLS)) {
@@ -2394,13 +2640,13 @@ const HUD = {
     if (best) {
       this.els.xpFill.style.width = Math.max(0, Math.min(100, best.p * 100)) + '%';
       this.els.xpFill.style.background = SKILLS[best.sk].color;
-      this.els.xpTxt.textContent = `${SKILLS[best.sk].name} · niv. ${best.lvl} · ${Math.floor(best.p * 100)} %`;
+      this.els.xpTxt.textContent = `${skillName(best.sk)} · ${t('level_short', { n: best.lvl })} · ${Math.floor(best.p * 100)} %`;
     } else {
       this.els.xpFill.style.width = '100%';
-      this.els.xpTxt.textContent = 'Toutes les compétences au niveau max';
+      this.els.xpTxt.textContent = t('hud_all_max');
     }
-    this.els.gold.textContent = s.gold.toLocaleString('fr-CA');
-    this.els.gems.textContent = s.gems.toLocaleString('fr-CA');
+    this.els.gold.textContent = fmtNum(s.gold);
+    this.els.gems.textContent = fmtNum(s.gems);
     this.refreshHotbar();
   },
 };
@@ -2428,17 +2674,17 @@ HUD.init();
       Game.player.x = Game.state.x; Game.player.y = Game.state.y;
       Bus.emit('change');
       if (Game.state.gems > before) {
-        setTimeout(() => Bus.emit('toast', `Paiement confirmé : +${Game.state.gems - before} gemmes`), 700);
+        setTimeout(() => Bus.emit('toast', t('pay_confirmed', { n: Game.state.gems - before })), 700);
       }
     }
     history.replaceState(null, '', location.pathname);
   } else if (params.get('checkout') === 'cancelled') {
-    setTimeout(() => Bus.emit('toast', 'Paiement annulé : aucune gemme débitée.'), 700);
+    setTimeout(() => Bus.emit('toast', t('pay_cancelled')), 700);
     history.replaceState(null, '', location.pathname);
   }
   UI.init();
   Game.dailyBonus();
-  if (!Game.hadSave) setTimeout(() => Bus.emit('toast', 'Bienvenue à Valombre ! Ta première quête : coupe 3 bûches dans la forêt, au nord.'), 700);
+  if (!Game.hadSave) setTimeout(() => Bus.emit('toast', t('welcome_toast')), 700);
   const cv = $('#game');
   Renderer.init(cv);
   // iOS : aucun texte sélectionnable (sélection bleue + menu Copier/Traduire),

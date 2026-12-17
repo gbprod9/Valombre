@@ -7,7 +7,7 @@
 const PaymentService = {
   async purchase(packId) {
     const pack = GEM_PACKS.find(p => p.id === packId);
-    if (!pack) throw new Error('Pack inconnu');
+    if (!pack) throw new Error(t('pack_unknown'));
     const apiUrl = (window.VALOMBRE_API_URL || '').replace(/\/+$/, '');
     if (apiUrl) {
       const me = await AuthService.me();
@@ -18,7 +18,7 @@ const PaymentService = {
           body: JSON.stringify({ packId }),
         });
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.error || 'Paiement impossible pour le moment.');
+        if (!r.ok) throw new Error(body.error || t('pay_unavailable'));
         window.location = body.url;
         return { ok: true, redirect: true };
       }

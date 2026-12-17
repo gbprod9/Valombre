@@ -19,19 +19,20 @@
   <div id="map"><canvas id="minimap"></canvas><div id="zone"></div></div>
   <div id="levelup"></div>
   <div id="toasts"></div>
-  <div id="hint">Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.</div>
+  <div id="hint" data-i18n="hint">Touche ou clique pour te déplacer, récolter et attaquer. Clavier : WASD, ZQSD ou flèches.</div>
   <div id="panel" hidden>
-    <header><h2 id="panel-title"></h2><button class="ghost" data-a="close">Fermer</button></header>
+    <header><h2 id="panel-title"></h2><button class="ghost" data-a="close" data-i18n="close_btn">Fermer</button></header>
     <div id="panel-body"></div>
   </div>
   <nav id="dock">
-    <button class="heal" data-a="quickheal">Soin (<b id="potions"></b>)</button>
-    <button data-a="open" data-id="bag">Sac</button>
-    <button data-a="open" data-id="skills">Skills</button>
-    <button data-a="open" data-id="profile">Perso</button>
-    <button data-a="open" data-id="wardrobe">Garde-robe</button>
-    <button class="shop" data-a="open" data-id="shop">Boutique</button>
-    <button data-a="open" data-id="account">Compte</button>
+    <button class="heal" data-a="quickheal"><span data-i18n="heal_btn">Soin</span> (<b id="potions"></b>)</button>
+    <button data-a="open" data-id="bag" data-i18n="nav_bag">Sac</button>
+    <button data-a="open" data-id="skills" data-i18n="nav_skills">Skills</button>
+    <button data-a="open" data-id="profile" data-i18n="nav_profile">Perso</button>
+    <button data-a="open" data-id="wardrobe" data-i18n="nav_wardrobe">Garde-robe</button>
+    <button class="shop" data-a="open" data-id="shop" data-i18n="nav_shop">Boutique</button>
+    <button data-a="open" data-id="account" data-i18n="nav_account">Compte</button>
+    <button id="lang-btn" data-a="lang" data-i18n="lang_btn" title="Français / English">EN</button>
   </nav>
 </div>
 <script>window.VALOMBRE_API_URL = '';</script>

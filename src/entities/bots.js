@@ -3,6 +3,8 @@
 const BotManager = {
   actors: [],
   lines: ['gz !', 'qqn vend du fer ?', 'lvl up enfin', 'ce loup m\'a eu', 'joli dragonnet', 'on fait la crypte ?', 'je farm le cuivre', 'salut', 'trop beau ce skin', 'encore 2 niveaux'],
+  // Lignes anglaises (même ordre, même ton) : choisies selon la langue courante.
+  lines_en: EN_NAMES.botLines,
   init() {
     const defs = [
       ['xX_Kael_Xx', 'wood', { skin: 'skin_royal', pet: 'pet_cat', trail: 'trail_flowers' }],
@@ -31,7 +33,7 @@ const BotManager = {
     for (const b of this.actors) {
       b.animate(dt);
       b.sayT -= dt;
-      if (b.sayT <= 0) { b.sayT = rand(7, 22); if (b.say) b.say = null; else if (Math.random() < .55) { b.say = pick(this.lines); b.sayT = 3; } }
+      if (b.sayT <= 0) { b.sayT = rand(7, 22); if (b.say) b.say = null; else if (Math.random() < .55) { b.say = pick(I18N.lang === 'en' ? this.lines_en : this.lines); b.sayT = 3; } }
       b.moving = b.followPath(dt);
       if (b.moving) continue;
       b.t -= dt;

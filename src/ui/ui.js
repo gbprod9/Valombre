@@ -11,7 +11,7 @@ const UI = {
     Bus.on('open', id => this.show(id));
     Bus.on('levelup', e => {
       const b = $('#levelup');
-      b.innerHTML = `<b>Niveau ${e.lvl}</b><span>${SKILLS[e.sk].name}</span>` + (e.unlocked.length ? `<i>Débloqué : ${e.unlocked.join(', ')}</i>` : '');
+      b.innerHTML = `<b>${t('levelup_level', { lvl: e.lvl })}</b><span>${skillName(e.sk)}</span>` + (e.unlocked.length ? `<i>${t('levelup_unlocked', { list: e.unlocked.join(', ') })}</i>` : '');
       b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
     });
     document.addEventListener('click', e => {
@@ -20,6 +20,13 @@ const UI = {
     });
     // Etat de session au demarrage (mode connecte uniquement).
     AuthService.me().then(() => { this.dirty = true; });
+    this.applyStaticI18n();
+  },
+  // Textes statiques du HTML (hint, dock, bouton Fermer, bascule de langue) :
+  // ils vivent dans index.html avec data-i18n, on les traduit ici et a chaque bascule.
+  applyStaticI18n() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   },
   toast(m) {
     const d = document.createElement('div'); d.textContent = m; $('#toasts').appendChild(d);
@@ -41,7 +48,8 @@ const UI = {
       case 'potion': return Game.buyPotion();
       case 'tab': this.tab = id; break;
       case 'view': this.shopView = id; this.open = 'shop'; this.confirmId = null; break;
-      case 'wear': Shop.equip(id); this.toast(`Équipé : ${COSMETICS[id].name}`); break;
+      case 'lang': setLang(I18N.lang === 'fr' ? 'en' : 'fr'); this.applyStaticI18n(); break;
+      case 'wear': Shop.equip(id); this.toast(t('toast_equipped', { name: cosmeticName(id) })); break;
       case 'unwear': Shop.unequip(id); break;
       case 'ask': this.confirmId = id; break;
       case 'cancel': this.confirmId = null; break;
@@ -50,15 +58,15 @@ const UI = {
         const ids = p ? p.items : [id], price = p ? Shop.packPrice(p) : COSMETICS[id].price;
         this.confirmId = null;
         if (Shop.buy(ids, price)) {
-          this.toast(`${p ? p.name : COSMETICS[id].name} : acheté et équipé`);
+          this.toast(t('toast_bought_equipped', { name: p ? packName(p.id) : cosmeticName(id) }));
           FX.levelUp(Game.player, S.cosmetics.levelfx);
-        } else { this.toast(`Il te manque ${price - S.gems} gemmes`); this.shopView = 'gems'; }
+        } else { this.toast(t('toast_missing_gems', { n: price - S.gems })); this.shopView = 'gems'; }
         break;
       }
       case 'gems': {
         if (this.busy) return;
         this.busy = id; this.dirty = true;
-        return Shop.buyGems(id).then(r => this.toast(r.redirect ? 'Redirection vers le paiement securise…' : `+${r.gems} gemmes (achat simule)`)).catch(e => this.toast(e.message || 'Achat impossible pour le moment')).finally(() => { this.busy = false; this.dirty = true; });
+        return Shop.buyGems(id).then(r => this.toast(r.redirect ? t('toast_redirect') : t('toast_gems_sim', { n: r.gems }))).catch(e => this.toast(e.message || t('toast_purchase_fail'))).finally(() => { this.busy = false; this.dirty = true; });
       }
       case 'acct-mode': this.acctMode = id; this.acctError = null; break;
       case 'login':
@@ -66,7 +74,7 @@ const UI = {
         if (this.acctBusy) return;
         const u = ($('#acct-user') || {}).value || '';
         const p = ($('#acct-pass') || {}).value || '';
-        if (!u.trim() || !p) { this.acctError = 'Nom de joueur et mot de passe requis.'; break; }
+        if (!u.trim() || !p) { this.acctError = t('acct_required'); break; }
         this.acctBusy = true; this.acctError = null; this.dirty = true;
         return AuthService[a](u.trim(), p).then(async () => {
           const sync = await SaveService.syncAfterLogin();
@@ -76,15 +84,15 @@ const UI = {
             Game.player.x = Game.state.x; Game.player.y = Game.state.y;
             Bus.emit('change');
           }
-          this.toast(sync && sync.migrated ? 'Compte cree, progression envoyee sur le serveur.' : `Bienvenue, ${AuthService.user.username}.`);
-        }).catch(e => { this.acctError = e.message || 'Erreur de connexion.'; })
+          this.toast(sync && sync.migrated ? t('toast_account_created') : t('toast_welcome_user', { name: AuthService.user.username }));
+        }).catch(e => { this.acctError = e.message || t('acct_error'); })
           .finally(() => { this.acctBusy = false; this.dirty = true; });
       }
       case 'logout': {
         if (this.acctBusy) return;
         this.acctBusy = true;
         return AuthService.logout().then(() => {
-          this.toast('Deconnecte. Ta progression reste sauvegardee dans ce navigateur.');
+          this.toast(t('toast_logout'));
         }).finally(() => { this.acctBusy = false; this.dirty = true; });
       }
       case 'testfx': {
@@ -106,14 +114,14 @@ const UI = {
     $('#hp i').style.width = Math.max(0, S.hp / mh * 100) + '%';
     $('#hp span').textContent = `${Math.ceil(Math.max(0, S.hp))} / ${mh}`;
     const z = WorldMap.zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
-    $('#zone').textContent = z ? z.name : 'Terres de Valombre';
+    $('#zone').textContent = z ? zoneName(z) : t('zone_fallback');
     if (!this.dirty) return;
     this.dirty = false;
-    $('#gold').textContent = S.gold.toLocaleString('fr-CA');
-    $('#gems').textContent = S.gems.toLocaleString('fr-CA');
+    $('#gold').textContent = fmtNum(S.gold);
+    $('#gems').textContent = fmtNum(S.gems);
     $('#potions').textContent = (S.inv.potion || 0) + (S.inv.elixir || 0);
     const q = QUESTS[S.quest];
-    $('#quest').innerHTML = q ? `<small>Quête ${S.quest + 1}/${QUESTS.length} · +${q.gold} or</small>${q.text}${q.n > 1 ? ` <b>${Math.min(S.qn, q.n)}/${q.n}</b>` : ''}` : '<small>Quêtes terminées</small>Tu es la légende de Valombre';
+    $('#quest').innerHTML = q ? `<small>${t('quest_line', { i: S.quest + 1, total: QUESTS.length, gold: q.gold })}</small>${questText(S.quest)}${q.n > 1 ? ` <b>${Math.min(S.qn, q.n)}/${q.n}</b>` : ''}` : `<small>${t('quests_done_title')}</small>${t('quests_done_text')}`;
     if (this.open) this.render();
   },
   render() {
@@ -123,7 +131,7 @@ const UI = {
       const u = $('#acct-user'), p = $('#acct-pass');
       if (u || p) draft = { user: u ? u.value : '', pass: p ? p.value : '' };
     }
-    const titles = { bag: 'Sac', skills: 'Compétences', profile: 'Personnage', shop: 'Boutique', wardrobe: 'Garde-robe', forge: 'Forge', elder: 'Aldric l\'Ancien', merchant: 'Mira la Marchande', ranger: 'Sylvain le Rôdeur', guide: 'Nils le Guide', account: 'Compte' };
+    const titles = { bag: t('title_bag'), skills: t('title_skills'), profile: t('title_profile'), shop: t('title_shop'), wardrobe: t('title_wardrobe'), forge: t('title_forge'), elder: npcNameById('elder'), merchant: npcNameById('merchant'), ranger: npcNameById('ranger'), guide: npcNameById('guide'), account: t('title_account') };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
     if (draft) {
@@ -164,124 +172,124 @@ const UI = {
   look(cos, w, h) { return `<canvas data-look='${JSON.stringify(cos)}' data-w="${w}" data-h="${h}"></canvas>`; },
   v_bag() {
     const inv = Object.entries(Game.state.inv);
-    if (!inv.length) return '<p class="empty">Ton sac est vide. Va couper un arbre au nord.</p>';
+    if (!inv.length) return `<p class="empty">${t('bag_empty')}</p>`;
     return '<div class="list">' + inv.map(([id, n]) => {
-      const it = ITEMS[id], info = it.atk ? `+${it.atk} attaque` : it.def ? `+${it.def} défense` : it.heal ? `Soigne ${it.heal} PV` : 'Ressource';
-      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">Équiper</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">Boire</button>` : '';
-      return `<div class="row">${this.icon(id)}<div><b>${it.name}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
+      const it = ITEMS[id], info = it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
+      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">${t('equip_btn')}</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">${t('use_btn')}</button>` : '';
+      return `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
     }).join('') + '</div>';
   },
   v_skills() {
     return '<div class="list">' + Object.entries(SKILLS).map(([k, s]) => {
       const l = Game.level(k), x = Game.state.xp[k], a = xpFor(l), b = xpFor(l + 1);
-      const next = k === 'smith' ? RECIPES.filter(r => r.lvl > l).map(r => [r.lvl, ITEMS[r.out].name]) : Object.values(NODES).filter(d => d.skill === k && d.lvl > l).map(d => [d.lvl, d.name]);
-      if (k === 'combat' && l < 10) next.push([10, 'Crypte du Dragon']);
-      return `<div class="skill"><div class="sk-top"><b>${s.name}</b><em>Niv. ${l}</em></div>
+      const next = k === 'smith' ? RECIPES.filter(r => r.lvl > l).map(r => [r.lvl, itemName(r.out)]) : Object.entries(NODES).filter(([, d]) => d.skill === k && d.lvl > l).map(([type, d]) => [d.lvl, nodeName(type)]);
+      if (k === 'combat' && l < 10) next.push([10, t('crypt_unlock')]);
+      return `<div class="skill"><div class="sk-top"><b>${skillName(k)}</b><em>${t('level_short', { n: l })}</em></div>
         <div class="meter"><i style="width:${(x - a) / (b - a) * 100}%;background:${s.color}"></i></div>
-        <small>${x - a} / ${b - a} XP${next[0] ? ` · Niv. ${next[0][0]} : ${next[0][1]}` : ''}</small></div>`;
+        <small>${x - a} / ${b - a} XP${next[0] ? t('skill_next', { lvl: next[0][0], name: next[0][1] }) : ''}</small></div>`;
     }).join('') + '</div>';
   },
   v_profile() {
-    const S = Game.state, slots = { weapon: 'Arme', body: 'Armure', head: 'Casque' };
+    const S = Game.state, slots = { weapon: t('slot_weapon'), body: t('slot_body'), head: t('slot_head') };
     return `<div class="stage">${this.look(S.cosmetics, 280, 230)}</div>
-      <div class="stats"><span>PV <b>${Game.maxHp()}</b></span><span>Attaque <b>${Game.atk()}</b></span><span>Défense <b>${Game.def()}</b></span></div>
-      <h3>Équipement</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
-        ? `<div class="row">${this.icon(S.gear[k])}<div><b>${ITEMS[S.gear[k]].name}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">Retirer</button></div>`
-        : `<div class="row"><span class="ico off"></span><div><b>Vide</b><small>${n}</small></div></div>`).join('')}</div>
-      <h3>Apparence</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
+      <div class="stats"><span>${t('stat_hp')} <b>${Game.maxHp()}</b></span><span>${t('stat_atk_label')} <b>${Game.atk()}</b></span><span>${t('stat_def_label')} <b>${Game.def()}</b></span></div>
+      <h3>${t('equip_title')}</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
+        ? `<div class="row">${this.icon(S.gear[k])}<div><b>${itemName(S.gear[k])}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">${t('remove_btn')}</button></div>`
+        : `<div class="row"><span class="ico off"></span><div><b>${t('empty_slot')}</b><small>${n}</small></div></div>`).join('')}</div>
+      <h3>${t('appearance_title')}</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
         const id = S.cosmetics[k];
-        return `<div class="row"><div><b>${id ? COSMETICS[id].name : 'Aucun'}</b><small>${n}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">Retirer</button>` : ''}</div>`;
+        return `<div class="row"><div><b>${id ? cosmeticName(id) : t('none_word')}</b><small>${slotName(k)}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">${t('remove_btn')}</button>` : ''}</div>`;
       }).join('')}</div>
-      <button class="wide" data-a="open" data-id="wardrobe">Ouvrir la garde-robe</button>
-      <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? 'Confirmer : tout effacer' : 'Recommencer la partie'}</button>`;
+      <button class="wide" data-a="open" data-id="wardrobe">${t('open_wardrobe')}</button>
+      <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? t('reset_confirm') : t('reset_game')}</button>`;
   },
   v_account() {
     if (!AuthService.enabled) {
-      return `<p class="lead">Tu joues en invité.</p>
-        <p class="note">Ta progression est sauvegardee dans ce navigateur uniquement. Pour la retrouver sur un autre appareil et acheter des gemmes pour vrai, il faut jouer sur le serveur Valombre.</p>`;
+      return `<p class="lead">${t('acct_guest_lead')}</p>
+        <p class="note">${t('acct_guest_note')}</p>`;
     }
     if (AuthService.user) {
-      return `<p class="lead">Connecté en tant que <b>${AuthService.user.username}</b>.</p>
-        <p class="note">Ta progression est sauvegardee sur le serveur : elle te suit sur tous tes appareils. Une copie reste aussi dans ce navigateur.</p>
-        <button class="wide" data-a="logout" ${this.acctBusy ? 'disabled' : ''}>Se déconnecter</button>`;
+      return `<p class="lead">${t('acct_connected_lead', { name: `<b>${AuthService.user.username}</b>` })}</p>
+        <p class="note">${t('acct_connected_note')}</p>
+        <button class="wide" data-a="logout" ${this.acctBusy ? 'disabled' : ''}>${t('logout_btn')}</button>`;
     }
     const m = this.acctMode;
-    return `<p class="note">Un compte sauvegarde ta progression sur le serveur et permet d'acheter des gemmes pour vrai (Stripe, mode test). Sans compte, tu joues en invité : tout reste dans ce navigateur.</p>
-      <div class="seg">${[['login', 'Connexion'], ['register', 'Créer un compte']].map(([k, n]) => `<button data-a="acct-mode" data-id="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <label class="field">Nom de joueur
-        <input id="acct-user" type="text" autocomplete="username" maxlength="20" placeholder="3 à 20 caractères">
+    return `<p class="note">${t('acct_intro')}</p>
+      <div class="seg">${[['login', t('acct_login_tab')], ['register', t('acct_register_tab')]].map(([k, n]) => `<button data-a="acct-mode" data-id="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <label class="field">${t('acct_user_label')}
+        <input id="acct-user" type="text" autocomplete="username" maxlength="20" placeholder="${t('acct_user_ph')}">
       </label>
-      <label class="field">Mot de passe
-        <input id="acct-pass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}" placeholder="8 caractères minimum">
+      <label class="field">${t('acct_pass_label')}
+        <input id="acct-pass" type="password" autocomplete="${m === 'login' ? 'current-password' : 'new-password'}" placeholder="${t('acct_pass_ph')}">
       </label>
       ${this.acctError ? `<p class="error">${this.acctError}</p>` : ''}
-      <button class="wide" data-a="${m}" ${this.acctBusy ? 'disabled' : ''}>${this.acctBusy ? 'Patiente…' : m === 'login' ? 'Se connecter' : 'Créer mon compte'}</button>`;
+      <button class="wide" data-a="${m}" ${this.acctBusy ? 'disabled' : ''}>${this.acctBusy ? t('acct_wait') : m === 'login' ? t('acct_login_btn') : t('acct_register_btn')}</button>`;
   },
   tabs(ownedOnly) {
-    return `<div class="tabs">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${this.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    return `<div class="tabs">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${this.tab === k ? 'on' : ''}">${slotName(k)}</button>`).join('')}</div>`;
   },
   buyBtn(id, price) {
     return this.confirmId === id
-      ? `<div class="confirm"><button data-a="buy" data-id="${id}">Confirmer</button><button class="ghost" data-a="cancel">Annuler</button></div>`
-      : `<button class="buy" data-a="ask" data-id="${id}"><span class="gem"></span>${price.toLocaleString('fr-CA')}</button>`;
+      ? `<div class="confirm"><button data-a="buy" data-id="${id}">${t('confirm_btn')}</button><button class="ghost" data-a="cancel">${t('cancel_btn')}</button></div>`
+      : `<button class="buy" data-a="ask" data-id="${id}"><span class="gem"></span>${fmtNum(price)}</button>`;
   },
   v_shop() {
     const S = Game.state, v = this.shopView;
-    let h = `<div class="seg">${[['items', 'Cosmétiques'], ['packs', 'Packs'], ['gems', 'Gemmes']].map(([k, n]) => `<button data-a="view" data-id="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    let h = `<div class="seg">${[['items', t('shop_tab_items')], ['packs', t('shop_tab_packs')], ['gems', t('shop_tab_gems')]].map(([k, n]) => `<button data-a="view" data-id="${k}" class="${v === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     if (v === 'gems') {
       const note = !AuthService.enabled
-        ? 'Mode démo : aucun paiement réel n\'est effectué.'
+        ? t('shop_gems_demo')
         : AuthService.user
-          ? 'Paiement réel par carte, via Stripe (mode test). Les gemmes sont créditées après confirmation du paiement.'
-          : 'Connecte-toi depuis le menu Compte pour payer pour vrai. Sans connexion, l\'achat reste simulé.';
+          ? t('shop_gems_real')
+          : t('shop_gems_login');
       return h + `<p class="note">${note}</p><div class="list">${GEM_PACKS.map(p => `
-      <div class="gempack">${p.tag ? `<i>${p.tag}</i>` : ''}<span class="gem big"></span><div><b>${p.name}</b><small>${p.gems.toLocaleString('fr-CA')} gemmes · ${p.price}</small></div>
-      <button data-a="gems" data-id="${p.id}" ${this.busy ? 'disabled' : ''}>${this.busy === p.id ? 'Paiement…' : 'Acheter un pack'}</button></div>`).join('')}</div>`;
+      <div class="gempack">${p.tag ? `<i>${gemPackTag(p.tag)}</i>` : ''}<span class="gem big"></span><div><b>${gemPackName(p.id)}</b><small>${fmtNum(p.gems)} ${t('gems_word')} · ${gemPackPrice(p.price)}</small></div>
+      <button data-a="gems" data-id="${p.id}" ${this.busy ? 'disabled' : ''}>${this.busy === p.id ? t('paying') : t('buy_pack_btn')}</button></div>`).join('')}</div>`;
     }
     if (v === 'packs') return h + `<div class="list">${THEME_PACKS.map(p => {
       const cos = {}; p.items.forEach(id => { if (!['levelfx', 'critfx'].includes(COSMETICS[id].slot)) cos[COSMETICS[id].slot] = id; });
       const owned = p.items.every(id => Shop.owns(id));
-      return `<div class="pack">${this.look(cos, 280, 175)}<b>${p.name}</b><small>${p.items.map(id => COSMETICS[id].name).join(' · ')}</small>
-        ${owned ? '<span class="owned">Dans ta garde-robe</span>' : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
+      return `<div class="pack">${this.look(cos, 280, 175)}<b>${packName(p.id)}</b><small>${p.items.map(id => cosmeticName(id)).join(' · ')}</small>
+        ${owned ? `<span class="owned">${t('owned_pack')}</span>` : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
     }).join('')}</div>`;
     return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab).map(([id, c]) => this.card(id, c)).join('')}</div>`;
   },
   card(id, c) {
     const on = Game.state.cosmetics[c.slot] === id;
-    const btn = !Shop.owns(id) ? this.buyBtn(id, c.price) : on ? `<button class="ghost" data-a="unwear" data-id="${c.slot}">Retirer</button>` : `<button data-a="wear" data-id="${id}">Équiper</button>`;
-    const test = ['levelfx', 'critfx'].includes(c.slot) ? `<button class="ghost" data-a="testfx" data-id="${id}">Essayer en jeu</button>` : '';
-    return `<div class="card" style="--r:${RARITY[c.rarity]}">${this.look({ ...Game.state.cosmetics, levelfx: null, critfx: null, [c.slot]: id }, 128, 132)}<b>${c.name}</b>${btn}${test}</div>`;
+    const btn = !Shop.owns(id) ? this.buyBtn(id, c.price) : on ? `<button class="ghost" data-a="unwear" data-id="${c.slot}">${t('remove_btn')}</button>` : `<button data-a="wear" data-id="${id}">${t('equip_btn')}</button>`;
+    const test = ['levelfx', 'critfx'].includes(c.slot) ? `<button class="ghost" data-a="testfx" data-id="${id}">${t('try_fx')}</button>` : '';
+    return `<div class="card" style="--r:${RARITY[c.rarity]}">${this.look({ ...Game.state.cosmetics, levelfx: null, critfx: null, [c.slot]: id }, 128, 132)}<b>${cosmeticName(id)}</b>${btn}${test}</div>`;
   },
   v_wardrobe() {
     const mine = Object.entries(COSMETICS).filter(([id, c]) => c.slot === this.tab && Shop.owns(id));
     return this.tabs() + (mine.length ? `<div class="grid">${mine.map(([id, c]) => this.card(id, c)).join('')}</div>`
-      : `<p class="empty">Rien dans cette catégorie pour l'instant.</p><button class="wide" data-a="view" data-id="items">Voir la boutique</button>`);
+      : `<p class="empty">${t('wardrobe_empty')}</p><button class="wide" data-a="view" data-id="items">${t('wardrobe_see_shop')}</button>`);
   },
   v_forge() {
     const lv = Game.level('smith'), inv = Game.state.inv;
-    return `<p class="note">Forge niveau ${lv}</p><div class="list">${RECIPES.map(r => {
+    return `<p class="note">${t('forge_level', { n: lv })}</p><div class="list">${RECIPES.map(r => {
       const ok = lv >= r.lvl && Object.entries(r.in).every(([k, n]) => (inv[k] || 0) >= n);
-      return `<div class="row ${lv < r.lvl ? 'locked' : ''}">${this.icon(r.out)}<div><b>${ITEMS[r.out].name}</b><small>${lv < r.lvl ? `Forge niveau ${r.lvl} requis` : Object.entries(r.in).map(([k, n]) => `${ITEMS[k].name} ${inv[k] || 0}/${n}`).join(' · ')}</small></div>
-        <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>Forger</button></div>`;
+      return `<div class="row ${lv < r.lvl ? 'locked' : ''}">${this.icon(r.out)}<div><b>${itemName(r.out)}</b><small>${lv < r.lvl ? t('forge_level_req', { n: r.lvl }) : Object.entries(r.in).map(([k, n]) => `${itemName(k)} ${inv[k] || 0}/${n}`).join(' · ')}</small></div>
+        <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>${t('forge_btn')}</button></div>`;
     }).join('')}</div>`;
   },
   v_merchant() {
     const inv = Object.entries(Game.state.inv);
-    return `<div class="list"><div class="row">${this.icon('potion')}<div><b>Potion</b><small>Soigne 45 PV</small></div><button data-a="potion">Acheter · 30 or</button></div></div>
-      <h3>Vendre</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${ITEMS[id].name}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">Vendre 1 · ${ITEMS[id].sell} or</button></div>`).join('')}</div>` : '<p class="empty">Rien à vendre pour l\'instant.</p>'}`;
+    return `<div class="list"><div class="row">${this.icon('potion')}<div><b>${itemName('potion')}</b><small>${t('stat_heal', { n: ITEMS.potion.heal })}</small></div><button data-a="potion">${t('merchant_buy_potion')}</button></div></div>
+      <h3>${t('sell_title')}</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">${t('sell_one', { n: ITEMS[id].sell })}</button></div>`).join('')}</div>` : `<p class="empty">${t('merchant_empty')}</p>`}`;
   },
   v_elder() {
-    return `<p class="lead">Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.</p>
-      <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+    return `<p class="lead">${t('elder_lead')}</p>
+      <div class="list">${QUESTS.map((q, i) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${questText(i)}</b><small>${i < Game.state.quest ? t('quest_done') : t('quest_reward', { n: q.gold })}</small></div></div>`).join('')}</div>`;
   },
   v_ranger() {
     const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 8);
-    return `<p class="lead">La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.</p>
-      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+    return `<p class="lead">${t('ranger_lead')}</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${questText(i)}</b><small>${i < Game.state.quest ? t('quest_done') : t('quest_reward', { n: q.gold })}</small></div></div>`).join('')}</div>`;
   },
   v_guide() {
     const qs = QUESTS.map((q, i) => ({ q, i })).filter(o => o.i >= 14);
-    return `<p class="lead">Bienvenue au bout du monde, voyageur. Au nord, les Cimes Gelées : le bois givré et la glace éternelle y attendent les bûcherons et les mineurs aguerris, mais les loups de givre, les yétis et le Roi des Glaces lui-même montent la garde. Au sud, le Marais des Brumes : le bois de brume et les cristaux de brume y poussent entre les feux follets et les hydres. Forge la Lame du Roi des Glaces à l'enclume du village, et reviens me raconter ta victoire.</p>
-      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${q.text}</b><small>${i < Game.state.quest ? 'Terminée' : `Récompense : ${q.gold} or`}</small></div></div>`).join('')}</div>`;
+    return `<p class="lead">${t('guide_lead')}</p>
+      <div class="list">${qs.map(({ q, i }) => `<div class="row quest ${i < Game.state.quest ? 'done' : i > Game.state.quest ? 'locked' : ''}"><div><b>${i + 1}. ${questText(i)}</b><small>${i < Game.state.quest ? t('quest_done') : t('quest_reward', { n: q.gold })}</small></div></div>`).join('')}</div>`;
   },
 };

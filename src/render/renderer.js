@@ -52,7 +52,7 @@ const Renderer = {
     for (const n of WorldMap.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
     for (const n of WorldMap.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
     for (const m of Game.mobs) if (m.alive && vis(m)) list.push({ y: m.y, f: () => this.mob(m) });
-    const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: 'Toi', me: true },
+    const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: t('char_name'), me: true },
       ...BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name }))];
     for (const ch of chars) {
       const a = ch.ref, pet = this.updatePet(ch, dt);
@@ -180,7 +180,7 @@ const Renderer = {
   npc(n) {
     this.at(n.x, n.y, () => {
       drawCharacter(this.c, { shirt: n.color, t: this.t, dir: -1, npc: n.id });
-      this.label(n.name, -76, '#ffd257');
+      this.label(npcName(n), -76, '#ffd257');
       this.label(n.id === 'elder' ? '!' : n.id === 'merchant' ? '$' : '?', -96 + Math.sin(this.t * 3) * 4, '#ffd257', 26);
     });
   },
@@ -253,7 +253,7 @@ const Renderer = {
         if (Math.sin(this.t * 3 + n.seed * 9) > .6) { c.fillStyle = `rgba(255,255,255,.8)`; c.fillRect(-12, -22, 3, 3); }
       }
       const top = d.kind === 'tree' ? -112 : -46;
-      if (Game.level(d.skill) < d.lvl) this.label(`Niv. ${d.lvl}`, top, '#ff9a8d', 12);
+      if (Game.level(d.skill) < d.lvl) this.label(t('node_level', { n: d.lvl }), top, '#ff9a8d', 12);
       if (act && act.t === n && act.time > 0) this.bar(top + 6, act.time / d.time, 44, SKILLS[d.skill].color);
     });
   },
@@ -385,7 +385,7 @@ const Renderer = {
       }
       c.restore();
       const top = ({ slime: -48, wolf: -68, shadow: -68, frostwolf: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, wraith: -110, dragon: -122, yeti: -104, wisp: -72, hydra: -118, frostking: -140 }[m.type] || -70) * s;
-      this.label(`${m.def.name} · niv. ${m.def.lvl}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
+      this.label(`${mobName(m.type)} · ${I18N.t('mob_level', { lvl: m.def.lvl })}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
       if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
     });
   },
@@ -405,7 +405,7 @@ const Renderer = {
           circ(0, -12, 44, `rgba(255,140,40,${.16 + .06 * Math.sin(this.t * 4)})`);
           c.fillStyle = '#5d3d20'; c.fillRect(-14, -14, 28, 20);
           c.fillStyle = '#3d434a'; c.fillRect(-12, -30, 24, 16); c.fillRect(-27, -42, 54, 15);
-          this.label('Forge', -60, '#ffb02e', 14); break;
+          this.label(t('prop_forge'), -60, '#ffb02e', 14); break;
         case 'fountain':
           c.fillStyle = '#9b968c'; c.beginPath(); c.ellipse(0, -5, 36, 21, 0, 0, 7); c.fill();
           c.fillStyle = '#4fa3c7'; c.beginPath(); c.ellipse(0, -9, 28, 15, 0, 0, 7); c.fill();
@@ -484,7 +484,7 @@ const Renderer = {
     this.at(WorldMap.gate.x, WorldMap.gate.y + 30, () => {
       c.fillStyle = 'rgba(179,107,255,.35)'; c.fillRect(-18, -96, 36, 110);
       c.fillStyle = '#2a2230'; for (let i = 0; i < 5; i++) c.fillRect(-18 + i * 8, -96, 4, 110);
-      this.label('Crypte · Combat 10', -108, '#e4c6ff', 13);
+      this.label(t('gate_label'), -108, '#e4c6ff', 13);
     });
   },
   target() {
