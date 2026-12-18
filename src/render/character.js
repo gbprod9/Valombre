@@ -33,7 +33,7 @@ function drawAura(c, id, t, front) {
   c.globalAlpha = 1;
 }
 function drawCharacter(c, o) {
-  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1, hurt = 0, npc = null } = o;
+  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1, hurt = 0, npc = null, tool = 'sword' } = o;
   const skin = COSMETICS[cosmetics.skin]?.look;
   const L = skin || {
     body: ITEMS[gear.body]?.color || o.shirt || '#4a6fa5', trim: '#3b2f25',
@@ -126,14 +126,48 @@ function drawCharacter(c, o) {
       c.beginPath(); c.moveTo(ex - 2.5, -46.5); c.lineTo(ex + 2.5, -41.5); c.moveTo(ex + 2.5, -46.5); c.lineTo(ex - 2.5, -41.5); c.stroke();
     }
   }
+  // Outil visible : épée, hache, pioche ou canne à pêche, dans la couleur
+  // de l'objet équipé du slot. Sans outil dans le slot demandé, repli sur
+  // l'épée si équipée.
+  let toolKind = tool, toolColor = null;
+  if (toolKind === 'axe') toolColor = ITEMS[gear.axe]?.color || null;
+  else if (toolKind === 'pick') toolColor = ITEMS[gear.pick]?.color || null;
+  else if (toolKind === 'rod') toolColor = ITEMS[gear.rod]?.color || null;
+  else toolColor = L.weapon || null;
+  if (!toolColor && toolKind !== 'sword') { toolKind = 'sword'; toolColor = L.weapon || null; }
   c.save(); c.translate(13, -27); c.rotate(swing ? -1.6 + (1 - swing) * 2.9 : .35 + s * .25);
-  if (L.weapon) {
+  if (toolColor) {
+    // Poignée commune aux trois outils.
     c.fillStyle = '#4a3222'; c.fillRect(-2, -10, 4, 14);
-    c.fillStyle = L.trim; c.fillRect(-8, -13, 16, 4);
-    c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
-    c.fillStyle = L.weapon; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(-4, -13); c.lineTo(-4, -42); c.lineTo(0, -50); c.lineTo(4, -42); c.lineTo(4, -13); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-2, -40, 2, 24);
+    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1;
+    if (toolKind === 'axe') {
+      // Manche + tête en éventail d'un côté.
+      c.fillStyle = '#4a3222'; c.fillRect(-2, -36, 4, 26);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.fillStyle = toolColor;
+      c.beginPath(); c.moveTo(2, -38); c.lineTo(20, -34); c.lineTo(22, -18); c.lineTo(2, -20); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(4, -34, 3, 12);
+    } else if (toolKind === 'pick') {
+      // Manche + tête en croissant à deux pointes.
+      c.fillStyle = '#4a3222'; c.fillRect(-2, -36, 4, 26);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.fillStyle = toolColor;
+      c.beginPath(); c.moveTo(-18, -24); c.quadraticCurveTo(0, -48, 18, -24); c.lineTo(13, -19); c.quadraticCurveTo(0, -38, -13, -19); c.closePath(); c.fill(); c.stroke();
+    } else if (toolKind === 'rod') {
+      // Canne à pêche : long manche fin + ligne courbe + bouchon.
+      c.fillStyle = '#4a3222'; c.fillRect(-2, -52, 4, 42);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.strokeStyle = toolColor; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(0, -52); c.quadraticCurveTo(14, -46, 12, -28); c.stroke();
+      c.fillStyle = '#ff5d5d'; c.beginPath(); c.arc(12, -25, 3, 0, 7); c.fill();
+    } else {
+      // Épée : lame actuelle, inchangée.
+      c.fillStyle = L.trim; c.fillRect(-8, -13, 16, 4);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.fillStyle = toolColor;
+      c.beginPath(); c.moveTo(-4, -13); c.lineTo(-4, -42); c.lineTo(0, -50); c.lineTo(4, -42); c.lineTo(4, -13); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-2, -40, 2, 24);
+    }
   }
   c.fillStyle = '#f1c39b'; c.beginPath(); c.arc(0, 0, 5.5, 0, 7); c.fill();
   c.restore(); c.restore();

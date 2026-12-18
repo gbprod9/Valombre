@@ -2,6 +2,10 @@
 // Aucun asset externe : tout est dessiné en canvas, en carrés et aplats.
 const Renderer = {
   cv: null, c: null, w: 0, h: 0, zoom: 1, cam: null, t: 0, pets: new Map(), mini: null,
+  // Bande visible du jeu : entre le HUD (haut) et la hotbar / le dock (bas).
+  // La caméra y centre le joueur, pour qu'aux bords de la carte il reste
+  // visible au lieu d'être caché derrière les panneaux.
+  viewTop: 0, viewBottom: 0, vc: 0, _measureT: 0,
   init(cv) {
     this.cv = cv; this.c = cv.getContext('2d');
     this.c.imageSmoothingEnabled = false;
@@ -10,16 +14,48 @@ const Renderer = {
       this.w = cv.clientWidth; this.h = cv.clientHeight;
       cv.width = this.w * d; cv.height = this.h * d; this.c.setTransform(d, 0, 0, d, 0, 0);
       this.zoom = this.w < 600 ? .85 : 1.1;
+      this.vc = this.h / 2; this.viewTop = 0; this.viewBottom = this.h;
     };
     new ResizeObserver(rs).observe(cv); rs();
     this.cam = { x: Game.player.x, y: Game.player.y };
-    this.mini = document.createElement('canvas');
-    this.mini.width = WorldMap.W * 2; this.mini.height = WorldMap.H * 2;
-    const m = this.mini.getContext('2d');
-    for (let y = 0; y < WorldMap.H; y++) for (let x = 0; x < WorldMap.W; x++) { m.fillStyle = GROUND_COLORS[WorldMap.tiles[y * WorldMap.W + x]]; m.fillRect(x * 2, y * 2, 2, 2); }
+    this.measureView();
+    this.buildMinimap(curMap());
   },
-  toS(x, y) { return [(x - this.cam.x) * this.zoom + this.w / 2, (y - this.cam.y) * ISO_Y * this.zoom + this.h / 2]; },
-  toW(sx, sy) { return [(sx - this.w / 2) / this.zoom + this.cam.x, (sy - this.h / 2) / (ISO_Y * this.zoom) + this.cam.y]; },
+  // (Re)construit la minimap pre-rendue pour une carte donnee : appelee a
+  // l'init et a chaque changement de carte (surface <-> mine).
+  buildMinimap(map) {
+    this.mini = document.createElement('canvas');
+    this.mini.width = map.W * 2; this.mini.height = map.H * 2;
+    const m = this.mini.getContext('2d');
+    for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) { m.fillStyle = GROUND_COLORS[map.tiles[y * map.W + x]]; m.fillRect(x * 2, y * 2, 2, 2); }
+  },
+  _rect(sel) {
+    try {
+      if (typeof document === 'undefined' || !document.querySelector) return null;
+      const el = document.querySelector(sel);
+      if (!el || !el.getBoundingClientRect) return null;
+      const b = el.getBoundingClientRect();
+      if (!b) return null;
+      const top = b.top || 0;
+      const bottom = (b.bottom !== undefined && b.bottom !== null) ? b.bottom : top + (b.height || 0);
+      return { top, bottom };
+    } catch (e) { return null; }
+  },
+  // Mesure la bande visible depuis le DOM réel (HUD, quête, minimap en haut ;
+  // hotbar, dock en bas). Si la mesure est incohérente (harnais, DOM absent),
+  // on retombe sur tout l'écran : la caméra se comporte alors comme avant.
+  measureView() {
+    let top = 0, bottom = this.h, ok = true;
+    for (const s of ['#hud-star', '#quest', '#map']) { const b = this._rect(s); if (!b) { ok = false; break; } top = Math.max(top, b.bottom); }
+    if (ok) for (const s of ['#hotbar', '#dock']) { const b = this._rect(s); if (!b) { ok = false; break; } bottom = Math.min(bottom, b.top); }
+    // Bande trop petite ou mesure incohérente (harnais, DOM absent) : tout
+    // l'écran, la caméra se comporte alors exactement comme avant.
+    if (!ok || bottom - top < 136) { this.viewTop = 0; this.viewBottom = this.h; this.vc = this.h / 2; return; }
+    this.viewTop = top + 8; this.viewBottom = bottom - 8;
+    this.vc = (this.viewTop + this.viewBottom) / 2;
+  },
+  toS(x, y) { return [(x - this.cam.x) * this.zoom + this.w / 2, (y - this.cam.y) * ISO_Y * this.zoom + this.vc]; },
+  toW(sx, sy) { return [(sx - this.w / 2) / this.zoom + this.cam.x, (sy - this.vc) / (ISO_Y * this.zoom) + this.cam.y]; },
   updatePet(owner, dt) {
     if (!owner.cos.pet) return null;
     let p = this.pets.get(owner.ref);
@@ -34,26 +70,39 @@ const Renderer = {
   frame(dt) {
     const { c, w, h } = this, P = Game.player, z = this.zoom;
     this.t += dt;
+    // La bande visible bouge (minimap agrandie, quête plus longue...) : on
+    // la remesure deux fois par seconde, pas à chaque frame.
+    this._measureT -= dt;
+    if (this._measureT <= 0) { this._measureT = .5; this.measureView(); }
     const k = 1 - Math.exp(-6 * dt);
     this.cam.x += (P.x - this.cam.x) * k; this.cam.y += (P.y - this.cam.y) * k;
-    // Caméra bornée à la carte : jamais de vide hors-carte à l'écran.
-    const hw = this.w / 2 / z, hh = this.h / 2 / (ISO_Y * z), mw = WorldMap.W * TILE, mh = WorldMap.H * TILE;
+    // Caméra bornée à la carte : jamais de vide hors-carte dans la bande
+    // visible. En vertical, les limites suivent la bande (HUD en haut,
+    // hotbar / dock en bas) : aux bords de la carte, le joueur apparaît au
+    // bord de la bande, visible, au lieu d'être caché derrière les panneaux.
+    const hw = this.w / 2 / z, hh = this.h / 2 / (ISO_Y * z), mw = curMap().W * TILE, mh = curMap().H * TILE;
     this.cam.x = mw > hw * 2 ? Math.min(Math.max(this.cam.x, hw), mw - hw) : mw / 2;
-    this.cam.y = mh > hh * 2 ? Math.min(Math.max(this.cam.y, hh), mh - hh) : mh / 2;
+    const topLim = (this.vc - this.viewTop) / (ISO_Y * z), botLim = mh - (this.viewBottom - this.vc) / (ISO_Y * z);
+    this.cam.y = botLim > topLim ? Math.min(Math.max(this.cam.y, topLim), botLim) : mh / 2;
     c.fillStyle = '#1b2a1c'; c.fillRect(0, 0, w, h);
+    const M = curMap();
     const [x0, y0] = this.toW(0, 0), [x1, y1] = this.toW(w, h), th = TILE * ISO_Y * z, tw = TILE * z;
-    for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(WorldMap.H - 1, Math.floor(y1 / TILE)); ty++)
-      for (let tx = Math.max(0, Math.floor(x0 / TILE)); tx <= Math.min(WorldMap.W - 1, Math.floor(x1 / TILE)); tx++) {
-        const g = WorldMap.tiles[ty * WorldMap.W + tx], [sx, sy] = this.toS(tx * TILE, ty * TILE);
+    for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(M.H - 1, Math.floor(y1 / TILE)); ty++)
+      for (let tx = Math.max(0, Math.floor(x0 / TILE)); tx <= Math.min(M.W - 1, Math.floor(x1 / TILE)); tx++) {
+        const g = M.tiles[ty * M.W + tx], [sx, sy] = this.toS(tx * TILE, ty * TILE);
         this.ground(g, sx, sy, tw, th, tx, ty);
       }
     const list = [], vis = o => o.x > x0 - 180 && o.x < x1 + 180 && o.y > y0 - 80 && o.y < y1 + 260;
-    for (const p of WorldMap.props) if (vis(p)) list.push({ y: p.y, f: () => this.prop(p) });
-    for (const n of WorldMap.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
-    for (const n of WorldMap.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
+    for (const p of M.props) if (vis(p)) list.push({ y: p.y, f: () => this.prop(p) });
+    for (const n of M.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
+    for (const n of M.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
     for (const m of Game.mobs) if (m.alive && vis(m)) list.push({ y: m.y, f: () => this.mob(m) });
+    // Bots : surface uniquement (leurs coordonnees sont celles de la
+    // surface ; en mine, on ne les dessine pas).
+    const onSurface = Game.state.map === 'surface';
     const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: t('char_name'), me: true },
-      ...BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name }))];
+      ...(onSurface ? BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name })) : []),
+      ...(onSurface ? BotManager.hostiles.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: this.botDisplayName(b) })) : [])];
     for (const ch of chars) {
       const a = ch.ref, pet = this.updatePet(ch, dt);
       if (ch.cos.trail && a.moving && Math.random() < dt * 28) FX.trail(a.x, a.y, ch.cos.trail);
@@ -61,9 +110,20 @@ const Renderer = {
       if (pet) list.push({ y: pet.y, f: () => this.at(pet.x, pet.y, () => drawPet(c, ch.cos.pet, this.t, pet.dir, pet.moving)) });
       if (vis(a)) list.push({ y: a.y, f: () => this.character(ch) });
     }
-    if (!WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
+    if (onSurface && !WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     FX.draw(c, (x, y) => this.toS(x, y), z);
+    // Eclairage de la mine (v4.7) : sous terre, il fait sombre, sauf un
+    // halo de torche autour du joueur (degrade radial, jamais d'erreur :
+    // createRadialGradient est supporte par le stub du harnais).
+    if (!onSurface) {
+      const [psx, psy] = this.toS(P.x, P.y);
+      const g = c.createRadialGradient(psx, psy, 40, psx, psy, 340);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(.55, 'rgba(0,0,0,.28)');
+      g.addColorStop(1, 'rgba(0,0,0,.78)');
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }
     // Vignette rouge : coup reçu (flash) ou PV faibles (pulsation).
     const hpPct = Game.state.hp / Game.maxHp();
     const hurtA = Math.max(Game.hurtFlash > 0 ? Game.hurtFlash / .4 * .5 : 0, hpPct < .3 ? .13 + .07 * Math.sin(this.t * 6) : 0);
@@ -164,12 +224,17 @@ const Renderer = {
     const c = this.c; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(-w / 2 - 1, y - 1, w + 2, 8);
     c.fillStyle = color; c.fillRect(-w / 2, y, w * Math.max(0, pct), 6);
   },
+  // Nom affiché d'un bot : les bots hostiles montrent leur niveau
+  // (« RôdeurSombre · niv. 15 »), les bots neutres juste leur nom.
+  botDisplayName(b) { return b.job === 'hostile' ? `${b.name} · ${t('mob_level', { lvl: b.lvl })}` : b.name; },
   character(ch) {
     const a = ch.ref, c = this.c;
     this.at(a.x, a.y, () => {
-      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir, hurt: ch.me ? Game.hurtFlash : 0 });
+      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir, hurt: ch.me ? Game.hurtFlash : 0, tool: ch.me ? Game.lastTool : undefined });
       this.label(ch.name, -88, ch.me ? '#ffe9a6' : '#d5e4ff');
       if (ch.me && Game.state.hp < Game.maxHp()) this.bar(-84, Game.state.hp / Game.maxHp(), 40, '#55d66b');
+      // Duel contre un bot : sa barre de vie s'affiche au-dessus de son nom.
+      if (a.duel && a.duelHp != null && a.duelMax > 0) this.bar(-102, a.duelHp / a.duelMax, 44, '#e5483d');
       if (a.say) {
         c.font = '600 12px "Alegreya Sans", system-ui'; const bw = c.measureText(a.say).width + 16;
         c.fillStyle = '#fffdf2'; c.beginPath(); c.roundRect(-bw / 2, -126, bw, 23, 9); c.fill();
@@ -234,10 +299,24 @@ const Renderer = {
           } else if (n.type === 'oak') {
             blob(sw - 20, -50, 25, '#6f8f2e', '#a3a832'); blob(sw + 20, -52, 25, '#6f8f2e', '#a3a832'); blob(sw, -76, 30, '#7fae3f', '#b8c44a');
             c.fillStyle = '#8a6a2f'; c.fillRect(sw - 16, -38, 4, 4); c.fillRect(sw + 12, -44, 4, 4); c.fillRect(sw + 2, -60, 4, 4);
+          } else if (n.type === 'appletree') {
+            // Pommier : canopée verte + pommes rouges.
+            blob(sw - 18, -48, 24, '#2f7030', '#5cb85c'); blob(sw + 19, -51, 24, '#2f7030', '#5cb85c'); blob(sw, -74, 29, '#3f8f3a', '#6fbf5a');
+            circ(sw - 12, -58, 3.5, '#e0453a'); circ(sw + 10, -66, 3.5, '#e0453a'); circ(sw + 2, -44, 3.5, '#e0453a'); circ(sw - 20, -40, 3, '#e0453a');
           } else {
             blob(sw - 18, -48, 24, '#2f7030', '#5cb85c'); blob(sw + 19, -51, 24, '#2f7030', '#5cb85c'); blob(sw, -74, 29, '#3f8f3a', '#6fbf5a');
           }
         }
+      } else if (d.kind === 'spot') {
+        // Point de pêche : rides sur l'eau + bouchon qui flotte.
+        c.strokeStyle = 'rgba(200,240,255,.55)'; c.lineWidth = 2;
+        const rip = (r, a) => { c.beginPath(); c.arc(0, 2, r, a, a + 2.4); c.stroke(); };
+        rip(10 + Math.sin(this.t * 2 + n.seed * 9) * 2, this.t * .8);
+        rip(18 + Math.cos(this.t * 1.6 + n.seed * 7) * 2, this.t * .8 + 2);
+        if (!n.alive) return;
+        const bob = Math.sin(this.t * 2.5 + n.seed * 9) * 2;
+        c.fillStyle = '#ff5d5d'; c.beginPath(); c.arc(0, -6 - bob, 4, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.fillRect(-1, -12 - bob, 2, 3);
       } else {
         c.fillStyle = n.alive ? '#5e6066' : '#4a4b4f';
         c.beginPath(); [[-25, 6], [-21, -18], [-5, -34], [15, -29], [26, -8], [23, 7]].forEach(p => c.lineTo(...p)); c.fill();
@@ -361,6 +440,14 @@ const Renderer = {
         c.fillStyle = '#6d6a63'; c.beginPath(); c.ellipse(0, -26, 24, 26, 0, 0, 7); c.fill();
         circ(-12, -40, 8, '#8a867c'); circ(10, -46, 9, '#8a867c'); circ(14, -14, 6, '#5c5346');
         circ(-6, -34, 3, '#ffb02e'); circ(6, -34, 3, '#ffb02e');
+      } else if (m.type === 'diamondgolem') {
+        // Golem de diamant (v4.7, niveau 3) : comme le golem de pierre,
+        // mais en cristal bleu, avec des eclats de diamant.
+        c.fillStyle = '#5a7a8a'; c.fillRect(-26, -20, 10, 22); c.fillRect(16, -20, 10, 22);
+        c.fillStyle = '#8fe3ff'; c.beginPath(); c.ellipse(0, -26, 24, 26, 0, 0, 7); c.fill();
+        circ(-12, -40, 8, '#d6f2ff'); circ(10, -46, 9, '#d6f2ff'); circ(14, -14, 6, '#5a7a8a');
+        circ(-6, -34, 3, '#e0453a'); circ(6, -34, 3, '#e0453a');
+        c.fillStyle = `rgba(255,255,255,${.5 + .4 * Math.sin(t * 3)})`; c.fillRect(-16, -48, 3, 3); c.fillRect(12, -30, 3, 3);
       } else if (m.type === 'wraith') {
         c.globalAlpha = .85;
         c.fillStyle = '#cfd4e6'; c.beginPath(); c.ellipse(0, -40, 20, 34, 0, 0, 7); c.fill();
@@ -379,14 +466,47 @@ const Renderer = {
         poly('#f4e6c1', [[23, -94], [14, -124], [38, -99]]); poly('#f4e6c1', [[44, -99], [61, -125], [59, -91]]);
         circ(48, -80, 5.5, '#ffe14d');
         poly('#8d1710', [[4, -52], [55, -125 - f], [50, -82], [30, -44]]);
+      } else if (m.type === 'brasier') {
+        // Brasier, Seigneur des Flammes : boss de feu — boule de feu,
+        // cornes de braise, yeux jaunes.
+        const f = Math.sin(t * 5) * 6;
+        c.fillStyle = '#c22e0e'; c.beginPath(); c.ellipse(0, -32, 40, 34, 0, 0, 7); c.fill();
+        c.fillStyle = '#ff6a1a'; c.beginPath(); c.ellipse(0, -36, 30, 26, 0, 0, 7); c.fill();
+        c.fillStyle = '#ffb02e'; c.beginPath(); c.ellipse(0, -30, 18, 16, 0, 0, 7); c.fill();
+        poly('#ff3b1a', [[-18, -58], [-26, -88 - f], [-8, -64]]);
+        poly('#ff3b1a', [[18, -58], [26, -88 - f], [8, -64]]);
+        poly('#ffb02e', [[-6, -60], [0, -84 - f], [6, -60]]);
+        circ(-10, -40, 4.5, '#ffe14d'); circ(10, -40, 4.5, '#ffe14d');
+        c.fillStyle = '#1a1a26'; c.fillRect(-14, -24, 28, 4);
+      } else if (m.type === 'goliath') {
+        // Goliath de Granit : boss de pierre — bloc massif, fissures,
+        // yeux orange.
+        c.fillStyle = '#4a4640'; c.fillRect(-30, -22, 12, 24); c.fillRect(18, -22, 12, 24);
+        c.fillStyle = '#6d6a63'; c.beginPath(); c.ellipse(0, -34, 34, 38, 0, 0, 7); c.fill();
+        circ(-18, -52, 11, '#8a867c'); circ(16, -60, 12, '#8a867c'); circ(20, -18, 8, '#4a4640');
+        c.strokeStyle = '#3a3833'; c.lineWidth = 3; c.beginPath(); c.moveTo(-8, -58); c.lineTo(2, -40); c.lineTo(-4, -22); c.stroke();
+        circ(-9, -44, 4, '#ffb02e'); circ(9, -44, 4, '#ffb02e');
+      } else if (m.type === 'nemesis') {
+        // Némésis, Dévoreur d'Âmes : boss des ténèbres — spectre noir
+        // et violet, yeux violets, aura d'âmes.
+        c.globalAlpha = .9;
+        c.fillStyle = '#241a33'; c.beginPath(); c.ellipse(0, -44, 24, 40, 0, 0, 7); c.fill();
+        poly('#241a33', [[-22, -56], [0, -100], [22, -56]]);
+        c.fillStyle = '#0d0a14'; c.beginPath(); c.ellipse(0, -70, 13, 14, 0, 0, 7); c.fill();
+        circ(-5, -72, 3, '#b36bff'); circ(5, -72, 3, '#b36bff');
+        c.fillStyle = `rgba(179,107,255,${.35 + .25 * Math.sin(t * 3)})`;
+        c.fillRect(-34, -60, 4, 4); c.fillRect(30, -50, 3, 3); c.fillRect(-28, -30, 3, 3);
+        c.globalAlpha = 1;
       } else {
         c.fillStyle = '#8a7a5a'; c.beginPath(); c.ellipse(0, -18, 20, 16, 0, 0, 7); c.fill();
         circ(8, -22, 3, '#1a1a26');
       }
       c.restore();
-      const top = ({ slime: -48, wolf: -68, shadow: -68, frostwolf: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, wraith: -110, dragon: -122, yeti: -104, wisp: -72, hydra: -118, frostking: -140 }[m.type] || -70) * s;
-      this.label(`${mobName(m.type)} · ${I18N.t('mob_level', { lvl: m.def.lvl })}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
-      if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
+      // Enrage : anneau rouge autour du boss, nom et barre de vie rouges.
+      if (m.enraged) { c.strokeStyle = '#ff3b1a'; c.lineWidth = 3; c.beginPath(); c.arc(0, -40 * s, 48 * s, 0, 7); c.stroke(); }
+      const top = ({ slime: -48, wolf: -68, shadow: -68, frostwolf: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, diamondgolem: -92, wraith: -110, dragon: -122, yeti: -104, wisp: -72, hydra: -118, frostking: -140, brasier: -120, goliath: -150, nemesis: -140 }[m.type] || -70) * s;
+      this.label(`${mobName(m.type)} · ${I18N.t('mob_level', { lvl: m.def.lvl })}`, top - 8, m.enraged ? '#ff3b1a' : (m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff'));
+      if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, m.enraged ? '#ff3b1a' : '#e5483d');
     });
   },
   prop(p) {
@@ -406,6 +526,19 @@ const Renderer = {
           c.fillStyle = '#5d3d20'; c.fillRect(-14, -14, 28, 20);
           c.fillStyle = '#3d434a'; c.fillRect(-12, -30, 24, 16); c.fillRect(-27, -42, 54, 15);
           this.label(t('prop_forge'), -60, '#ffb02e', 14); break;
+        case 'campfire': {
+          // Feu de camp (v4.6) : cercle de pierres, bûches croisées, flammes
+          // animées + halo. Même gabarit que l'enclume (label au-dessus).
+          circ(0, -12, 40, `rgba(255,140,40,${.14 + .06 * Math.sin(this.t * 5)})`);
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 2, 32, 11, 0, 0, 7); c.fill();
+          for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; circ(Math.cos(a) * 25, -3 + Math.sin(a) * 6, 5, '#8a8a8a'); }
+          c.fillStyle = '#5d3d20'; c.fillRect(-16, -12, 32, 5); c.fillRect(-16, -7, 32, 5);
+          c.fillStyle = '#7a5230'; c.fillRect(-16, -12, 32, 2); c.fillRect(-16, -7, 32, 2);
+          const fl = Math.sin(this.t * 6) * 3;
+          c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(-13, -10); c.lineTo(0, -34 - fl); c.lineTo(13, -10); c.fill();
+          c.fillStyle = '#ffd257'; c.beginPath(); c.moveTo(-7, -10); c.lineTo(0, -26 - fl); c.lineTo(7, -10); c.fill();
+          this.label(t('prop_campfire'), -60, '#ffb02e', 14); break;
+        }
         case 'fountain':
           c.fillStyle = '#9b968c'; c.beginPath(); c.ellipse(0, -5, 36, 21, 0, 0, 7); c.fill();
           c.fillStyle = '#4fa3c7'; c.beginPath(); c.ellipse(0, -9, 28, 15, 0, 0, 7); c.fill();
@@ -474,6 +607,27 @@ const Renderer = {
           break;
         }
         case 'flower': c.fillStyle = '#3c6b2c'; c.fillRect(-1, -9, 2, 10); circ(0, -11, 5, ['#ff8fb8', '#fff27a', '#c9a6ff'][p.seed * 3 | 0]); circ(0, -11, 2, '#7a4d05'); break;
+        case 'minehole': {
+          // Puits d'entree de la mine (v4.7) : trou sombre cerclé de
+          // pierres, avec une échelle qui descend.
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 2, 30, 11, 0, 0, 7); c.fill();
+          c.fillStyle = '#1a1512'; c.beginPath(); c.ellipse(0, -4, 26, 16, 0, 0, 7); c.fill();
+          c.fillStyle = '#5c5346'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; circ(Math.cos(a) * 26, -4 + Math.sin(a) * 14, 5, '#5c5346'); }
+          c.fillStyle = '#7a5c33'; c.fillRect(-8, -26, 4, 30); c.fillRect(4, -26, 4, 30);
+          c.fillRect(-8, -22, 16, 3); c.fillRect(-8, -12, 16, 3); c.fillRect(-8, -2, 16, 3);
+          this.label(t('prop_minehole'), -52, '#ffb02e', 14); break;
+        }
+        case 'ladderUp':
+        case 'ladderDown': {
+          // Echelle de mine (v4.7) : deux montants + barreaux, adossee a
+          // la paroi. Remonter = vers le haut, descendre = vers le bas.
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 2, 20, 8, 0, 0, 7); c.fill();
+          c.fillStyle = '#3a2f22'; c.fillRect(-14, -72, 28, 74);
+          c.fillStyle = '#7a5c33'; c.fillRect(-12, -72, 5, 74); c.fillRect(7, -72, 5, 74);
+          c.fillStyle = '#9a7c4f';
+          for (let i = 0; i < 6; i++) c.fillRect(-12, -66 + i * 12, 24, 4);
+          this.label(t(p.type === 'ladderUp' ? 'prop_ladder_up' : 'prop_ladder_down'), -88, '#ffb02e', 14); break;
+        }
         case 'tuft': c.strokeStyle = 'rgba(190,230,130,.5)'; c.lineWidth = 2; c.beginPath(); for (const k of [-6, 0, 6]) { c.moveTo(k / 2, 0); c.lineTo(k, -10 - p.seed * 6); } c.stroke(); break;
         case 'pebble': c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, 7 + p.seed * 7, 4 + p.seed * 3, 0, 0, 7); c.fill();
       }
@@ -488,19 +642,26 @@ const Renderer = {
     });
   },
   target() {
-    const a = Game.action; if (!a || !a.t.kind || a.t.kind !== 'mob') return;
-    const c = this.c, [sx, sy] = this.toS(a.t.x, a.t.y), r = 30 * a.t.def.size * this.zoom;
+    const a = Game.action; if (!a || !a.t.kind) return;
+    const isMob = a.t.kind === 'mob', isDuel = a.t.kind === 'bot' && a.duel;
+    if (!isMob && !isDuel) return;
+    const c = this.c, [sx, sy] = this.toS(a.t.x, a.t.y), r = isMob ? 30 * a.t.def.size * this.zoom : 34 * this.zoom;
     c.strokeStyle = 'rgba(255,90,70,.9)'; c.lineWidth = 2; c.setLineDash([8, 6]); c.lineDashOffset = -this.t * 25;
     c.beginPath(); c.ellipse(sx, sy + 2, r, r * .45, 0, 0, 7); c.stroke(); c.setLineDash([]);
   },
   minimap() {
     const mc = UI.mm, m = mc.getContext('2d');
-    m.imageSmoothingEnabled = false; m.drawImage(this.mini, 0, 0);
-    const dot = (o, col, r) => { m.fillStyle = col; m.fillRect(o.x / TILE * 2 - r, o.y / TILE * 2 - r, r * 2, r * 2); };
-    BotManager.actors.forEach(b => dot(b, '#9ec1ff', 1.5));
-    WorldMap.npcs.forEach(n => dot(n, '#ffd257', 2));
-    Game.mobs.forEach(n => n.def.boss && n.alive && dot(n, '#ff3b1a', 3));
-    dot(Game.player, '#fff', 3);
+    // Canvas 320x232 (2x la carte 160x116) : nette en petit comme en grand.
+    m.imageSmoothingEnabled = false; m.drawImage(this.mini, 0, 0, 320, 232);
+    const dot = (o, col, r) => { m.fillStyle = col; m.fillRect(o.x / TILE * 4 - r, o.y / TILE * 4 - r, r * 2, r * 2); };
+    // Bots : surface uniquement (comme dans frame()).
+    if (Game.state.map === 'surface') {
+      BotManager.actors.forEach(b => dot(b, '#9ec1ff', 3));
+      BotManager.hostiles.forEach(b => dot(b, '#ff5d5d', 3));
+    }
+    curMap().npcs.forEach(n => dot(n, '#ffd257', 4));
+    Game.mobs.forEach(n => n.def.boss && n.alive && dot(n, '#ff3b1a', 6));
+    dot(Game.player, '#fff', 6);
   },
 };
 

@@ -16,7 +16,11 @@
     }
     if (serverSave) {
       Object.assign(Game.state, Game.sanitize(serverSave));
-      Game.player.x = Game.state.x; Game.player.y = Game.state.y;
+      // v4.7 : resync carte + position apres sanitize. Si la sauvegarde
+      // serveur est sur une autre carte, on rouvre cette carte (mobs et
+      // minimap de la carte, pas ceux de la surface).
+      if (Game.state.map !== Game.player.map) Game.switchMap(Game.state.map, Game.state.x, Game.state.y, { silent: true });
+      else { Game.player.x = Game.state.x; Game.player.y = Game.state.y; }
       Bus.emit('change');
       if (Game.state.gems > before) {
         setTimeout(() => Bus.emit('toast', t('pay_confirmed', { n: Game.state.gems - before })), 700);

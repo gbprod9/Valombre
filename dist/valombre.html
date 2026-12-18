@@ -11,9 +11,9 @@
 :root{color-scheme:dark;--bg:#16120d;--panel:#211b13f2;--line:#4b3d27;--ink:#f3ead7;--dim:#b7a98c;--gold:#e9b949;--gem:#b36bff;
   --display:'Cinzel',Georgia,serif;--body:'Alegreya Sans',system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+html,body{height:100vh;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 body{background:var(--bg);color:var(--ink);font:15px/1.35 var(--body)}
-#app{position:relative;width:100%;height:100%;min-height:420px;overflow:hidden;touch-action:manipulation}
+#app{position:relative;width:100%;height:100vh;height:100dvh;min-height:420px;overflow:hidden;touch-action:manipulation}
 #panel-body{touch-action:pan-y}
 button{touch-action:manipulation}
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
@@ -26,12 +26,20 @@ button{touch-action:manipulation}
 .coin{width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:inset -2px -2px 0 #9c7419}
 .gem{display:inline-block;width:11px;height:11px;background:var(--gem);transform:rotate(45deg);border-radius:2px;box-shadow:inset -3px -3px 0 #6c3bb5;flex:none}
 .gem.big{width:26px;height:26px;margin:0 8px}
-#map{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right));width:min(152px,36%);pointer-events:none}
+#map{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right));width:min(96px,24%);pointer-events:auto;cursor:pointer;transition:width .25s ease}
+#map.big{width:min(300px,86%)}
 #minimap{width:100%;display:block;border:2px solid var(--line);border-radius:8px;image-rendering:pixelated}
 #zone{font-family:var(--display);font-size:11px;text-align:center;margin-top:4px;text-shadow:0 1px 3px #000}
 #quest{position:absolute;top:84px;left:max(10px,env(safe-area-inset-left));width:min(220px,56%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;pointer-events:none}
 #quest small{display:block;color:var(--gold);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
-#dock{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;width:max-content;max-width:calc(100% - 16px);z-index:3}
+#dock{position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;width:max-content;max-width:calc(100% - 16px);z-index:3;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+#dock::-webkit-scrollbar{display:none}
+#dock button{flex:none}
+/* Icône sac à dos (SVG en fond, pas d'emoji) sur le bouton Sac : le
+   libellé reste traduit par data-i18n, l'icône survit aux bascules. */
+#dock button.bag-btn{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2' fill='none' stroke='%235d3d20' stroke-width='2'/%3E%3Crect x='6' y='8' width='12' height='12' rx='3' fill='%23c98f4e' stroke='%235d3d20' stroke-width='1.5'/%3E%3Crect x='9' y='13' width='6' height='5' rx='1.5' fill='%238a6a3f'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 8px center;background-size:18px 18px;padding-left:30px}
+#dock button#fs-btn{padding:6px 10px}
+#dock button#fs-btn svg{display:block;margin:0 auto}
 button{font:700 13px var(--body);color:#1d1507;background:var(--gold);border:0;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:38px}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 button:disabled{opacity:.38;cursor:default}
@@ -53,6 +61,10 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
 .row.locked{opacity:.5}.row.done{opacity:.6}.row.done b{text-decoration:line-through}
 .ico{width:36px;height:36px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:19px;color:var(--c);background:#0008;border:1px solid var(--c)}
 .ico.off{border:1px dashed var(--line)}
+.ico-axe,.ico-pick,.ico-rod{background-repeat:no-repeat;background-position:center;background-size:22px 22px}
+.ico-axe{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 21 L14 8' stroke='%237a4a22' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M12 2 L21 2 L21 8 Q16 10 12 6 Z' fill='%23c9d2da'/%3E%3C/svg%3E")}
+.ico-pick{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22 L12 11' stroke='%237a4a22' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M3 11 Q12 2 21 11' stroke='%23c9d2da' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+.ico-rod{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 21 L17 6' stroke='%238a6a2f' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M17 6 Q21 10 19 15' stroke='%238a6a2f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='19' cy='17' r='2.5' fill='%23ff5d5d'/%3E%3C/svg%3E")}
 .skill{background:#0004;border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px}
 .sk-top{display:flex;justify-content:space-between}.sk-top em{font-style:normal;color:var(--gold);font-weight:700}
 .skill small{color:var(--dim);font-size:12px}
@@ -96,9 +108,11 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
 #hint{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000b;border-radius:20px;padding:7px 14px;font-size:12px;pointer-events:none;width:max-content;max-width:90%;text-align:center}
 @media (prefers-reduced-motion:reduce){#levelup.on{animation-duration:2s}}
 /* ---- HUD Stardew (hud.js) : cadre bois/parchemin, portrait, PV, XP, hotbar.
-   L'ancien bloc #stats est masqué : le HUD affiche les mêmes infos. ---- */
+   L'ancien bloc #stats est masqué : le HUD affiche les mêmes infos.
+   Panneau ouvert : le HUD du haut (portrait, quête, minimap) se cache pour
+   laisser toute la place au panneau, puis revient à la fermeture. ---- */
 #stats{display:none}
-#quest{top:150px}
+#app.panel-open #hud-star, #app.panel-open #quest, #app.panel-open #map{display:none}
 #toasts,#hint{bottom:calc(132px + env(safe-area-inset-bottom))}
 #hud-star{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left));z-index:3;display:flex;gap:10px;align-items:center;
   background:linear-gradient(#3a2c17,#241c10);border:2px solid #8a6a3f;border-radius:12px;padding:8px 12px 8px 8px;
@@ -111,11 +125,17 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
 .hud-bar{position:relative;height:18px;background:#000a;border:1px solid #5d3d20;border-radius:5px;overflow:hidden}
 .hud-bar i{position:absolute;inset:0 auto 0 0;transition:width .2s}
 .hud-hp i{background:linear-gradient(#e5564a,#a3231a)}
+.hud-hunger i{background:linear-gradient(#f5a83d,#c96a12)}
 .hud-xp{height:14px}
 .hud-xp i{background:#6fbf5a}
 .hud-bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+.hud-statuses{display:flex;flex-wrap:wrap;gap:4px}
+.hud-status{display:inline-flex;align-items:center;gap:4px;background:#0008;border:1px solid #5d3d20;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:700;text-shadow:0 1px 2px #000}
+.hud-status i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .hud-money{display:flex;gap:6px}
 .hud-money span{display:flex;align-items:center;gap:5px;background:#0006;border:1px solid #5d3d20;border-radius:6px;padding:2px 7px;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+#hud-mute{pointer-events:auto;flex:none;align-self:flex-start;background:linear-gradient(#3a2c17,#241c10);border:2px solid #8a6a3f;border-radius:8px;color:#ffe9a6;font:700 12px var(--body);padding:6px 9px;cursor:pointer}
+#hud-mute.off{color:var(--dim);border-color:#5d3d20}
 #hotbar{position:absolute;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;z-index:3;width:max-content;max-width:calc(100% - 16px)}
 .hslot{position:relative;width:46px;height:46px;flex:none;padding:0;background:linear-gradient(#3a2c17,#241c10);border:2px solid #8a6a3f;border-radius:9px;cursor:pointer;box-shadow:0 2px 6px #0009;display:grid;place-items:center}
 .hslot canvas{width:36px;height:36px;image-rendering:pixelated;pointer-events:none}
@@ -128,7 +148,10 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
   #hud-portrait{width:46px;height:46px}
   .hslot{width:40px;height:40px}
   .hslot canvas{width:32px;height:32px}
-  #quest{top:132px}
+  #quest{top:150px}
+  #dock{gap:4px}
+  #dock button{padding:6px 8px;min-height:42px}
+  #dock button.bag-btn{padding-left:28px}
 }
 [hidden]{display:none!important}
 </style>
@@ -151,13 +174,15 @@ button.danger{background:transparent;color:#ff8d82;border:1px solid #6b2a25}
   </div>
   <nav id="dock">
     <button class="heal" data-a="quickheal"><span data-i18n="heal_btn">Soin</span> (<b id="potions"></b>)</button>
-    <button data-a="open" data-id="bag" data-i18n="nav_bag">Sac</button>
+    <button data-a="open" data-id="bag" class="bag-btn" data-i18n="nav_bag">Sac</button>
     <button data-a="open" data-id="skills" data-i18n="nav_skills">Skills</button>
+    <button data-a="open" data-id="achievements" data-i18n="nav_achievements">Succès</button>
     <button data-a="open" data-id="profile" data-i18n="nav_profile">Perso</button>
     <button data-a="open" data-id="wardrobe" data-i18n="nav_wardrobe">Garde-robe</button>
     <button class="shop" data-a="open" data-id="shop" data-i18n="nav_shop">Boutique</button>
     <button data-a="open" data-id="account" data-i18n="nav_account">Compte</button>
     <button id="lang-btn" data-a="lang" data-i18n="lang_btn" title="Français / English">EN</button>
+    <button id="fs-btn" data-a="fullscreen" title="Plein écran / Fullscreen" aria-label="Plein écran"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
   </nav>
 </div>
 <script>window.VALOMBRE_API_URL = '';</script>
@@ -202,15 +227,31 @@ const I18N_STR = {
   daily_bonus: { fr: 'Bonus du jour : +150 gemmes', en: 'Daily bonus: +150 gems' },
   gate_open: { fr: "La porte de la Crypte s'est ouverte !", en: 'The Crypt gate has opened!' },
   gate_label: { fr: 'Crypte · Combat 10', en: 'Crypt · Combat 10' },
+  mine_need: { fr: 'Il faut Minage {n} pour descendre ici', en: 'You need Mining {n} to go down here' },
+  prop_minehole: { fr: 'Descendre', en: 'Descend' },
+  prop_ladder_up: { fr: 'Remonter', en: 'Climb up' },
+  prop_ladder_down: { fr: 'Descendre', en: 'Go down' },
   prop_forge: { fr: 'Forge', en: 'Forge' },
+  prop_campfire: { fr: 'Feu de camp', en: 'Campfire' },
   char_name: { fr: 'Toi', en: 'You' },
   quest_done_toast: { fr: 'Quête accomplie : +{n} or', en: 'Quest complete: +{n} gold' },
   legend_toast: { fr: 'Légende de Valombre ! Toutes les quêtes sont terminées.', en: 'Legend of Valombre! All quests are complete.' },
   no_more: { fr: "Tu n'en as plus", en: 'You have none left' },
   hp_full: { fr: 'Tes PV sont déjà au maximum', en: 'Your HP is already full' },
+  hunger_label: { fr: 'Faim', en: 'Hunger' },
+  hunger_full: { fr: 'Tu es déjà rassasié et tes PV sont au maximum', en: 'You are already full and your HP is at maximum' },
+  hunger_empty: { fr: 'Tu meurs de faim ! Mange quelque chose vite.', en: 'You are starving! Eat something soon.' },
   crafted: { fr: 'Fabriqué : {name}', en: 'Crafted: {name}' },
+  // Cuisine (v4.6) : cuisson au feu de camp du village.
+  cooked: { fr: 'Cuit : {name}', en: 'Cooked: {name}' },
+  cook_burnt: { fr: 'Raté ! Le poisson a brûlé', en: 'Burnt! The fish caught fire' },
+  cook_level: { fr: 'Cuisine niveau {n}', en: 'Cooking level {n}' },
+  cook_fail: { fr: '{n} % de risque de rater', en: '{n}% chance to burn it' },
+  cook_btn: { fr: 'Cuire', en: 'Cook' },
+  cook_empty: { fr: "Rien à cuire : pêche d'abord du poisson.", en: 'Nothing to cook: catch some fish first.' },
   need_gold: { fr: 'Il te faut 30 or', en: 'You need 30 gold' },
   node_req: { fr: '{node} : {skill} niveau {lvl} requis (tu es {cur})', en: '{node}: {skill} level {lvl} required (you are {cur})' },
+  node_level: { fr: 'Niveau {n} requis', en: 'Level {n} required' },
   gain_gold: { fr: '+{n} or', en: '+{n} gold' },
   low_hp_potion: { fr: 'PV faibles ! Utilise une potion (bouton Soin).', en: 'Low HP! Use a potion (Heal button).' },
   low_hp_shop: { fr: 'PV faibles ! Achète des potions chez Mira, la marchande.', en: 'Low HP! Buy potions from Mira the Merchant.' },
@@ -236,18 +277,25 @@ const I18N_STR = {
   bag_empty: { fr: 'Ton sac est vide. Va couper un arbre au nord.', en: 'Your bag is empty. Go chop a tree to the north.' },
   equip_btn: { fr: 'Équiper', en: 'Equip' },
   use_btn: { fr: 'Boire', en: 'Drink' },
+  eat_btn: { fr: 'Manger', en: 'Eat' },
   stat_atk: { fr: '+{n} attaque', en: '+{n} attack' },
   stat_def: { fr: '+{n} défense', en: '+{n} defense' },
+  stat_speed: { fr: '+{n} % vitesse de récolte', en: '+{n}% gathering speed' },
   stat_heal: { fr: 'Soigne {n} PV', en: 'Restores {n} HP' },
+  stat_hunger: { fr: '+{n} Faim', en: '+{n} Hunger' },
   stat_res: { fr: 'Ressource', en: 'Resource' },
   skill_next: { fr: ' · Niv. {lvl} : {name}', en: ' · Lvl {lvl}: {name}' },
   crypt_unlock: { fr: 'Crypte du Dragon', en: 'Dragon Crypt' },
   stat_hp: { fr: 'PV', en: 'HP' },
   stat_atk_label: { fr: 'Attaque', en: 'Attack' },
   stat_def_label: { fr: 'Défense', en: 'Defense' },
+  stat_pack_dmg: { fr: 'Dégâts +{pct} % — {pack}', en: 'Damage +{pct}% — {pack}' },
   slot_weapon: { fr: 'Arme', en: 'Weapon' },
   slot_body: { fr: 'Armure', en: 'Armor' },
   slot_head: { fr: 'Casque', en: 'Helmet' },
+  slot_axe: { fr: 'Hache', en: 'Axe' },
+  slot_pick: { fr: 'Pioche', en: 'Pickaxe' },
+  slot_rod: { fr: 'Canne à pêche', en: 'Fishing rod' },
   empty_slot: { fr: 'Vide', en: 'Empty' },
   equip_title: { fr: 'Équipement', en: 'Equipment' },
   appearance_title: { fr: 'Apparence', en: 'Appearance' },
@@ -289,6 +337,9 @@ const I18N_STR = {
   forge_level_req: { fr: 'Forge niveau {n} requis', en: 'Smithing level {n} required' },
   forge_btn: { fr: 'Forger', en: 'Forge' },
   merchant_buy_potion: { fr: 'Acheter · 30 or', en: 'Buy · 30 gold' },
+  merchant_buy: { fr: 'Acheter · {n} or', en: 'Buy · {n} gold' },
+  merchant_tools: { fr: 'Outils', en: 'Tools' },
+  merchant_gear: { fr: 'Armes et armures', en: 'Weapons and armor' },
   sell_title: { fr: 'Vendre', en: 'Sell' },
   sell_one: { fr: 'Vendre 1 · {n} or', en: 'Sell 1 · {n} gold' },
   merchant_empty: { fr: "Rien à vendre pour l'instant.", en: 'Nothing to sell right now.' },
@@ -300,7 +351,7 @@ const I18N_STR = {
   zone_fallback: { fr: 'Terres de Valombre', en: 'Lands of Valombre' },
   elder_lead: { fr: "Valombre dormait en paix, jusqu'à ce qu'Ignarok s'installe dans la Crypte. Fais-toi les bras, forge ton équipement, et reviens-nous en héros.", en: 'Valombre slept in peace, until Ignarok settled in the Crypt. Build your strength, forge your gear, and come back a hero.' },
   ranger_lead: { fr: "La Forêt Sombre s'étend à l'est, au-delà de la mine. Les bois y sont noirs comme la nuit, et les tréants n'aiment pas les visiteurs. Au sud, sous nos pieds, les Mines Profondes : l'obsidienne y brille, mais les golems et le Spectre montent la garde. Reviens me voir quand tu auras fait tes preuves.", en: 'The Dark Forest stretches east, beyond the mine. The woods there are black as night, and the treants dislike visitors. To the south, under our feet, the Deep Mines: obsidian shines there, but the golems and the Wraith stand guard. Come back when you have proven yourself.' },
-  guide_lead: { fr: "Bienvenue au bout du monde, voyageur. Au nord, les Cimes Gelées : le bois givré et la glace éternelle y attendent les bûcherons et les mineurs aguerris, mais les loups de givre, les yétis et le Roi des Glaces lui-même montent la garde. Au sud, le Marais des Brumes : le bois de brume et les cristaux de brume y poussent entre les feux follets et les hydres. Forge la Lame du Roi des Glaces à l'enclume du village, et reviens me raconter ta victoire.", en: 'Welcome to the end of the world, traveler. To the north, the Frozen Peaks: frostwood and everice wait for seasoned woodcutters and miners, but the frost wolves, the yetis, and the Frost King himself stand guard. To the south, the Misty Marsh: mistwood and mist crystals grow among the wisps and hydras. Forge the Blade of the Frost King at the village anvil, and come back to tell me of your victory.' },
+  guide_lead: { fr: "Bienvenue au bout du monde, voyageur. Au nord, les Cimes Gelées : le bois givré et la glace éternelle y attendent les bûcherons et les mineurs aguerris, mais les loups de givre, les yétis et le Roi des Glaces lui-même montent la garde. Au sud, les Terres Brûlées : la lave y gronde sous les pas des élémentaires de feu et de Brasier, le Seigneur des Flammes. À l'est, le Marais des Brumes : le bois de brume et les cristaux de brume y poussent entre les feux follets et les hydres. Forge la Lame du Roi des Glaces à l'enclume du village, et reviens me raconter ta victoire.", en: 'Welcome to the end of the world, traveler. To the north, the Frozen Peaks: frostwood and everice wait for seasoned woodcutters and miners, but the frost wolves, the yetis, and the Frost King himself stand guard. To the south, the Scorched Lands: lava rumbles under the feet of fire elementals and Brasier, Lord of Flames. To the east, the Misty Marsh: mistwood and mist crystals grow among the wisps and hydras. Forge the Blade of the Frost King at the village anvil, and come back to tell me of your victory.' },
   hud_name: { fr: 'Toi', en: 'You' },
   hud_combat_lvl: { fr: 'Combat niv. {n}', en: 'Combat lvl {n}' },
   hud_all_max: { fr: 'Toutes les compétences au niveau max', en: 'All skills at max level' },
@@ -319,13 +370,51 @@ const I18N_STR = {
   nav_account: { fr: 'Compte', en: 'Account' },
   close_btn: { fr: 'Fermer', en: 'Close' },
   lang_btn: { fr: 'EN', en: 'FR' },
+  sound_on: { fr: 'Son', en: 'Sound' },
+  sound_off: { fr: 'Muet', en: 'Muted' },
   title_bag: { fr: 'Sac', en: 'Bag' },
   title_skills: { fr: 'Compétences', en: 'Skills' },
   title_profile: { fr: 'Personnage', en: 'Character' },
   title_shop: { fr: 'Boutique', en: 'Shop' },
   title_wardrobe: { fr: 'Garde-robe', en: 'Wardrobe' },
   title_forge: { fr: 'Forge', en: 'Forge' },
+  title_cooking: { fr: 'Cuisine', en: 'Cooking' },
   title_account: { fr: 'Compte', en: 'Account' },
+  fs_title: { fr: 'Plein écran', en: 'Fullscreen' },
+  fs_blocked: { fr: 'Plein écran bloqué par la page itch.io', en: 'Fullscreen is blocked by the itch.io page' },
+  fs_unsupported: { fr: 'Plein écran non disponible sur ce navigateur', en: 'Fullscreen is not available in this browser' },
+  bot_menu_lead: { fr: 'Que veux-tu faire avec {name} ?', en: 'What do you want to do with {name}?' },
+  bot_talk: { fr: 'Parler', en: 'Talk' },
+  bot_trade: { fr: 'Échanger', en: 'Trade' },
+  bot_duel: { fr: 'Duel', en: 'Duel' },
+  bot_back: { fr: 'Retour', en: 'Back' },
+  bot_sells: { fr: 'Ce que {name} vend', en: 'What {name} sells' },
+  bot_buy: { fr: 'Acheter · {n} or', en: 'Buy · {n} gold' },
+  bot_no_gold: { fr: 'Pas assez d\'or ({n} or)', en: 'Not enough gold ({n} gold)' },
+  bot_duel_start: { fr: 'Duel contre {name} !', en: 'Duel against {name}!' },
+  bot_duel_win: { fr: 'Duel gagné contre {name} : +{n} or', en: 'Duel won against {name}: +{n} gold' },
+  bot_gone: { fr: 'Ce joueur est parti.', en: 'That player is gone.' },
+  status_poison: { fr: 'Poison', en: 'Poison' },
+  status_burn: { fr: 'Brûlure', en: 'Burn' },
+  status_bleed: { fr: 'Saignement', en: 'Bleeding' },
+  status_freeze: { fr: 'Gel', en: 'Frozen' },
+  frostking_enrage: { fr: "Le Roi des Glaces s'enrage !", en: 'The Frost King is enraged!' },
+  // Zones dangereuses (v4.5) : avertissement à l'entrée, une fois par entrée.
+  danger_zone_toast: { fr: 'Zone dangereuse : {zone} — niveau {n} recommandé', en: 'Dangerous zone: {zone} — recommended level {n}' },
+  danger_zone_title: { fr: 'Zone dangereuse', en: 'Dangerous zone' },
+  danger_zone_body: { fr: '{zone} — niveau {n} recommandé. Les ennemis ici sont bien plus forts que toi : potions et bon équipement conseillés.', en: '{zone} — recommended level {n}. Enemies here are far stronger than you: potions and good gear advised.' },
+  // Drops rares des boss (v4.6) : toast à l'obtention + Collection du profil.
+  rare_drop_toast: { fr: 'DROP RARE ! {name}', en: 'RARE DROP! {name}' },
+  collection_title: { fr: 'Collection — drops rares', en: 'Collection — rare drops' },
+  collection_owned: { fr: 'Possédé', en: 'Owned' },
+  collection_missing: { fr: 'Non obtenu', en: 'Not obtained' },
+  collection_from: { fr: 'Boss : {boss}', en: 'Boss: {boss}' },
+  nav_achievements: { fr: 'Succès', en: 'Achievements' },
+  title_achievements: { fr: 'Succès', en: 'Achievements' },
+  achievement_toast: { fr: 'Succès débloqué : {name} · +{n} gemmes', en: 'Achievement unlocked: {name} · +{n} gems' },
+  achievement_unlocked: { fr: 'Débloqué', en: 'Unlocked' },
+  achievement_progress: { fr: '{n}/{total} succès débloqués', en: '{n}/{total} achievements unlocked' },
+  achievement_reward: { fr: '+{n} gemmes', en: '+{n} gems' },
 };
 function t(key, vars) {
   const e = I18N_STR[key];
@@ -337,17 +426,19 @@ I18N.t = t;
 function fmtNum(n) { return Number(n).toLocaleString(I18N.lang === 'en' ? 'en-CA' : 'fr-CA'); }
 // Traductions anglaises des noms (FR = valeur dans les donnees ci-dessous).
 const EN_NAMES = {
-  item: { wood: 'Logs', oak: 'Oak', magic: 'Magic wood', copper: 'Copper', iron: 'Iron', mithril: 'Mithril', gel: 'Jelly', fur: 'Fur', bone: 'Bones', scale: 'Dragon scale', darkwood: 'Darkwood', obsidian: 'Obsidian', essence: 'Shadow essence', spectral: 'Spectral heart', frostwood: 'Frostwood', ice: 'Everice', mistwood: 'Mistwood', crystal: 'Mist crystal', frostcrown: 'Crown of the Frost King', potion: 'Potion', elixir: 'Elixir', darkelixir: 'Dark elixir', royalelixir: 'Royal elixir', sword1: 'Copper sword', sword2: 'Iron sword', sword3: 'Mithril blade', sword4: 'Obsidian blade', sword5: 'Blade of the Frost King', armor1: 'Copper chestplate', armor2: 'Iron armor', armor3: 'Mithril armor', armor4: 'Obsidian armor', armor5: 'Crystal armor', helm1: 'Copper helmet', helm2: 'Iron helm', helm3: 'Mithril helm', helm4: 'Obsidian helm', helm5: 'Crystal helm' },
-  mob: { slime: 'Slime', wolf: 'Wolf', skeleton: 'Skeleton', bat: 'Giant bat', shadow: 'Shadow wolf', treant: 'Dark treant', golem: 'Stone golem', wraith: 'Wraith of the Depths', dragon: 'Ignarok', frostwolf: 'Frost wolf', yeti: 'Peak yeti', wisp: 'Ancient wisp', hydra: 'Mist hydra', frostking: 'The Frost King' },
-  node: { tree: 'Tree', oak: 'Oak tree', magic: 'Magic tree', darkwood: 'Darkwood tree', copper: 'Copper vein', iron: 'Iron vein', mithril: 'Mithril vein', obsidian: 'Obsidian vein', frostwood: 'Frost pine', ice: 'Everice vein', mistwood: 'Mist willow', crystal: 'Mist crystal vein' },
-  skill: { wood: ['Woodcutting', 'Wood'], mining: ['Mining', 'Mine'], combat: ['Combat', 'Combat'], smith: ['Smithing', 'Smith'] },
-  cosmetic: { skin_royal: 'Scarlet Noble', skin_obsidian: 'Obsidian Knight', skin_miner: 'Golden Miner', skin_dragon: 'Dragon Lord', aura_frost: 'Frost aura', aura_void: 'Void aura', aura_gold: 'Gold dust', aura_flame: 'Blaze', trail_flowers: 'Flower steps', trail_crystal: 'Obsidian shards', trail_gold: 'Golden steps', trail_embers: 'Ember steps', lvl_fireworks: 'Fireworks', lvl_dragon: 'Pillar of fire', crit_bolt: 'Purple lightning', crit_coins: 'Rain of nuggets', crit_dragon: 'Dragon breath', pet_cat: 'Kitty', pet_wisp: 'Wisp', pet_golem: 'Nugget golem', pet_dragon: 'Dragonling' },
+  item: { wood: 'Logs', oak: 'Oak', magic: 'Magic wood', copper: 'Copper', iron: 'Iron', mithril: 'Mithril', gel: 'Jelly', fur: 'Fur', bone: 'Bones', scale: 'Dragon scale', darkwood: 'Darkwood', obsidian: 'Obsidian', essence: 'Shadow essence', spectral: 'Spectral heart', frostwood: 'Frostwood', ice: 'Everice', mistwood: 'Mistwood', crystal: 'Mist crystal', frostcrown: 'Crown of the Frost King', potion: 'Potion', apple: 'Apple', elixir: 'Elixir', darkelixir: 'Dark elixir', royalelixir: 'Royal elixir', fish: 'Fish', salmon: 'Salmon', trout: 'Trout', fish_grilled: 'Grilled fish', salmon_grilled: 'Grilled salmon', trout_grilled: 'Grilled trout', rod: 'Fishing rod', silver: 'Silver', gold: 'Gold', emerald: 'Emerald', ruby: 'Ruby', diamond: 'Diamond', sword1: 'Copper sword', sword2: 'Iron sword', sword3: 'Mithril blade', sword4: 'Obsidian blade', sword5: 'Blade of the Frost King', sword_ignarok: 'Ignarok Blade', sword_frost: 'Frost Blade', sword_brasier: 'Brasier Blade', sword_goliath: 'Goliath Blade', sword_nemesis: 'Nemesis Blade', axe1: 'Copper axe', axe2: 'Iron axe', axe3: 'Mithril axe', axe4: 'Obsidian axe', axe5: 'Axe of the Frost King', pick1: 'Copper pickaxe', pick2: 'Iron pickaxe', pick3: 'Mithril pickaxe', pick4: 'Obsidian pickaxe', pick5: 'Pickaxe of the Frost King', pick6: 'Diamond pickaxe', armor1: 'Copper chestplate', armor2: 'Iron armor', armor3: 'Mithril armor', armor4: 'Obsidian armor', armor5: 'Crystal armor', helm1: 'Copper helmet', helm2: 'Iron helm', helm3: 'Mithril helm', helm4: 'Obsidian helm', helm5: 'Crystal helm' },
+  mob: { slime: 'Slime', wolf: 'Wolf', skeleton: 'Skeleton', bat: 'Giant bat', shadow: 'Shadow wolf', treant: 'Dark treant', golem: 'Stone golem', wraith: 'Wraith of the Depths', dragon: 'Ignarok', frostwolf: 'Frost wolf', yeti: 'Peak yeti', wisp: 'Ancient wisp', hydra: 'Mist hydra', ember: 'Fire elemental', frostking: 'The Frost King', brasier: 'Brasier, Lord of Flames', goliath: 'Granite Goliath', nemesis: 'Nemesis, the Soul Devourer', diamondgolem: 'Diamond golem' },
+  node: { tree: 'Tree', appletree: 'Apple tree', oak: 'Oak tree', magic: 'Magic tree', darkwood: 'Darkwood tree', copper: 'Copper vein', iron: 'Iron vein', mithril: 'Mithril vein', obsidian: 'Obsidian vein', frostwood: 'Frost pine', ice: 'Everice vein', mistwood: 'Mist willow', crystal: 'Mist crystal vein', fish: 'Fishing spot', salmon: 'Salmon school', trout: 'Trout school', silver: 'Silver vein', gold: 'Gold vein', emerald: 'Emerald vein', ruby: 'Ruby vein', diamond: 'Diamond vein' },
+  skill: { wood: ['Woodcutting', 'Wood'], mining: ['Mining', 'Mine'], combat: ['Combat', 'Combat'], smith: ['Smithing', 'Smith'], fishing: ['Fishing', 'Fish'], cooking: ['Cooking', 'Cook'] },
+  cosmetic: { skin_royal: 'Scarlet Noble', skin_obsidian: 'Obsidian Knight', skin_miner: 'Golden Miner', skin_dragon: 'Dragon Lord', aura_frost: 'Frost aura', aura_void: 'Void aura', aura_gold: 'Gold dust', aura_flame: 'Blaze', trail_flowers: 'Flower steps', trail_crystal: 'Obsidian shards', trail_gold: 'Golden steps', trail_embers: 'Ember steps', lvl_fireworks: 'Fireworks', lvl_dragon: 'Pillar of fire', crit_bolt: 'Purple lightning', crit_coins: 'Rain of nuggets', crit_dragon: 'Dragon breath', pet_cat: 'Kitty', pet_wisp: 'Wisp', pet_golem: 'Nugget golem', pet_dragon: 'Dragonling', skin_frost: 'Frost Lord', skin_shadow: 'Mist Stalker', skin_forest: 'Forest Warden', aura_nature: 'Woodland Aura', aura_shadow: 'Shadow Aura', trail_frost: 'Frost Steps', trail_shadow: 'Shadow Steps', lvl_frost: 'Frostfall', crit_frost: 'Frost Shards', pet_frostwisp: 'Frost Wisp', pet_embercat: 'Ember Cat', veil_spectral: 'Spectral Veil', frostcrown: 'Crown of the Frost King', cape_nemesis: 'Nemesis Cape' },
   slot: { skin: 'Outfits', aura: 'Auras', trail: 'Trails', levelfx: 'Level up', critfx: 'Criticals', pet: 'Pets' },
-  pack: { pack_obsidian: 'Obsidian Knight Pack', pack_miner: 'Golden Miner Pack', pack_dragon: 'Dragon Pack' },
+  pack: { pack_obsidian: 'Obsidian Knight Pack', pack_miner: 'Golden Miner Pack', pack_dragon: 'Dragon Pack', pack_frost: 'Frost Pack' },
   gemPack: { gems_starter: 'Starter Pack', gems_adventurer: 'Adventurer Pack', gems_legend: 'Legendary Pack' },
+  achievement: { first_fish: 'First Catch', first_cook: 'First Cooked Dish', first_crit: 'First Critical Hit', first_meal: 'First Meal', first_boss: 'First Boss Down', first_rare: 'First Rare Drop', quests_10: 'Seasoned Adventurer', harvest_100: 'Heavy Harvester', level_99: 'True Master', quests_20: 'Legend of Valombre', millionaire: 'Millionaire', nemesis_slayer: 'Bane of Nemesis' },
+  achievementDesc: { first_fish: 'Catch your first fish.', first_cook: 'Cook your first fish.', first_crit: 'Land your first critical hit.', first_meal: 'Eat your first meal.', first_boss: 'Defeat your first boss.', first_rare: 'Get your first rare drop.', quests_10: 'Complete 10 quests.', harvest_100: 'Harvest 100 nodes.', level_99: 'Reach level 99 in a skill.', quests_20: 'Complete all 20 quests.', millionaire: 'Hold 1,000,000 gold.', nemesis_slayer: 'Defeat Nemesis, the Soul Devourer.' },
   gemTag: { 'Populaire': 'Popular', 'Meilleure valeur': 'Best value' },
   gemPrice: { '3,99 $': '$3.99', '9,99 $': '$9.99', '24,99 $': '$24.99' },
-  zone: { village: 'Valombre Village', forest: 'Whispering Forest', mine: 'Greyrock Mine', moors: 'Wild Moors', crypt: 'Dragon Crypt', darkforest: 'Dark Forest', deepmines: 'Deep Mines', peaks: 'Frozen Peaks', marsh: 'Misty Marsh' },
+  zone: { village: 'Valombre Village', forest: 'Whispering Forest', mine: 'Greyrock Mine', moors: 'Wild Moors', crypt: 'Dragon Crypt', darkforest: 'Dark Forest', deepmines: 'Deep Mines', peaks: 'Frozen Peaks', marsh: 'Misty Marsh', burnt: 'Scorched Lands', nemesis: "Nemesis' Lair", eastwood: 'Eastwood', mine1: 'Mine — Level 1', mine2: 'Mine — Level 2', mine3: 'Mine — Level 3' },
   npc: { elder: "Aldric the Elder", merchant: 'Mira the Merchant', ranger: 'Sylvain the Ranger', guide: 'Nils the Guide' },
   quest: [
     'Chop 3 logs in the forest (to the north)',
@@ -364,8 +455,8 @@ const EN_NAMES = {
     'Defeat 8 dark treants in the Dark Forest',
     'Defeat 6 stone golems in the Deep Mines',
     'Slay the Wraith of the Depths, guardian of the Mines',
-    'Chop 5 frostwood in the Frozen Peaks (to the east, south of the Dark Forest)',
-    'Mine 5 mist crystals in the Misty Marsh (to the east, south of the Frozen Peaks)',
+    'Chop 5 frostwood in the Frozen Peaks (to the north)',
+    'Mine 5 mist crystals in the Misty Marsh (to the east)',
     'Forge a Blade of the Frost King at the anvil',
     'Defeat 6 peak yetis in the Frozen Peaks',
     'Defeat 5 mist hydras in the Misty Marsh',
@@ -389,6 +480,8 @@ function zoneName(z) { return I18N.lang === 'en' ? (EN_NAMES.zone[z.key] || z.na
 function npcNameById(id) { return I18N.lang === 'en' ? (EN_NAMES.npc[id] || id) : (FR_NPC_NAMES[id] || id); }
 function npcName(n) { return I18N.lang === 'en' ? (EN_NAMES.npc[n.id] || n.name) : n.name; }
 function questText(i) { return I18N.lang === 'en' ? (EN_NAMES.quest[i] || (typeof QUESTS !== 'undefined' && QUESTS[i] ? QUESTS[i].text : '')) : (typeof QUESTS !== 'undefined' && QUESTS[i] ? QUESTS[i].text : ''); }
+function achievementName(id) { const a = typeof ACHIEVEMENTS !== 'undefined' ? ACHIEVEMENTS.find(x => x.id === id) : null; return I18N.lang === 'en' ? (EN_NAMES.achievement[id] || (a ? a.name : id)) : (a ? a.name : id); }
+function achievementDesc(id) { const a = typeof ACHIEVEMENTS !== 'undefined' ? ACHIEVEMENTS.find(x => x.id === id) : null; return I18N.lang === 'en' ? (EN_NAMES.achievementDesc[id] || (a ? a.desc : '')) : (a ? a.desc : ''); }
 
 // Toutes les données de jeu. Ajouter un item, un monstre ou une recette = éditer ce fichier.
 const TILE = 40, ISO_Y = 0.78;
@@ -398,6 +491,20 @@ const SKILLS = {
   mining: { name: 'Minage',       short: 'Mine',   color: '#d99a4e' },
   combat: { name: 'Combat',       short: 'Combat', color: '#e05a4f' },
   smith:  { name: 'Forge',        short: 'Forge',  color: '#5aa7d9' },
+  fishing:{ name: 'Pêche',        short: 'Pêche',  color: '#3aa7a3' },
+  cooking:{ name: 'Cuisine',      short: 'Cuisine', color: '#e07830' },
+};
+
+// Statuts de combat (v4.5) : runtime seulement, jamais persistés.
+// dps = dégâts par seconde, dur = durée en secondes. La brûlure est
+// appliquée par le boss de feu Brasier (v4.5, travailleur 2) ; les autres
+// statuts sont déjà utilisés par l'hydre (poison), le loup d'ombre et le
+// tréant (saignement), le Roi des Glaces (gel).
+const STATUS_DEFS = {
+  poison: { dps: 2, dur: 6, color: '#6fd66a' },
+  burn:   { dps: 3, dur: 5, color: '#ff7a1a' },
+  bleed:  { dps: 2, dur: 8, color: '#e0453a' },
+  freeze: { dps: 0, dur: 4, color: '#8fe3ff' },
 };
 
 const ITEMS = {
@@ -419,16 +526,49 @@ const ITEMS = {
   ice:     { name: 'Glace éternelle', type: 'res', color: '#8fe3ff', sell: 85 },
   mistwood:{ name: 'Bois de brume', type: 'res', color: '#7a9a6a', sell: 95 },
   crystal: { name: 'Cristal de brume', type: 'res', color: '#9a7fe0', sell: 120 },
+  silver:  { name: 'Argent', type: 'res', color: '#c9d2da', sell: 150 },
+  gold:    { name: 'Or', type: 'res', color: '#ffd257', sell: 300 },
+  emerald: { name: 'Émeraude', type: 'res', color: '#3ddc84', sell: 450 },
+  ruby:    { name: 'Rubis', type: 'res', color: '#e0453a', sell: 700 },
+  diamond: { name: 'Diamant', type: 'res', color: '#8fe3ff', sell: 1200 },
   frostcrown:{ name: 'Couronne du Roi des Glaces', type: 'res', color: '#ffd257', sell: 1500 },
   potion:  { name: 'Potion', type: 'use', color: '#ff5d73', heal: 45, sell: 10 },
+  apple:   { name: 'Pomme', type: 'use', color: '#e0453a', hunger: 20, sell: 6 },
   elixir:  { name: 'Élixir', type: 'use', color: '#ffb02e', heal: 140, sell: 40 },
   darkelixir: { name: 'Élixir sombre', type: 'use', color: '#b36bff', heal: 200, sell: 90 },
   royalelixir: { name: 'Élixir royal', type: 'use', color: '#8fe3ff', heal: 320, sell: 180 },
+  fish:    { name: 'Poisson', type: 'use', color: '#7ab8d9', hunger: 15, heal: 5, sell: 12 },
+  salmon:  { name: 'Saumon', type: 'use', color: '#e07a5a', hunger: 30, heal: 10, sell: 30 },
+  trout:   { name: 'Truite', type: 'use', color: '#7ab8a0', hunger: 40, heal: 20, sell: 45 },
+  fish_grilled: { name: 'Poisson grillé', type: 'use', color: '#c98a4b', hunger: 30, heal: 15, sell: 20 },
+  salmon_grilled: { name: 'Saumon grillé', type: 'use', color: '#c25a3a', hunger: 50, heal: 25, sell: 55 },
+  trout_grilled: { name: 'Truite grillée', type: 'use', color: '#b0703a', hunger: 55, heal: 30, sell: 80 },
+  rod:     { name: 'Canne à pêche', type: 'equip', slot: 'rod', speed: .25, color: '#8a6a2f', sell: 40 },
   sword1:  { name: 'Épée de cuivre', type: 'equip', slot: 'weapon', atk: 7, color: '#d9793a', sell: 30 },
   sword2:  { name: 'Épée de fer', type: 'equip', slot: 'weapon', atk: 15, color: '#c9d2da', sell: 110 },
   sword3:  { name: 'Lame de mithril', type: 'equip', slot: 'weapon', atk: 28, color: '#4fd1c5', sell: 400 },
   sword4:  { name: 'Lame d\'obsidienne', type: 'equip', slot: 'weapon', atk: 42, color: '#3a3a55', sell: 900 },
   sword5:  { name: 'Lame du Roi des Glaces', type: 'equip', slot: 'weapon', atk: 58, color: '#8fe3ff', sell: 1800 },
+  // Epées drops rares des boss (v4.6) : non forgées, non vendues chez Mira,
+  // obtenues uniquement en battant le boss (tirage ~10 %). Echelle calée
+  // sur le niveau du boss ; la Lame de Némésis (atk 70) est la meilleure
+  // arme du jeu (devant la Lame du Roi des Glaces forgée, atk 58).
+  sword_ignarok: { name: "Lame d'Ignarok", type: 'equip', slot: 'weapon', atk: 35, color: '#e0453a', sell: 1000 },
+  sword_frost:   { name: 'Lame de Givre', type: 'equip', slot: 'weapon', atk: 50, color: '#8fe3ff', sell: 1400 },
+  sword_brasier: { name: 'Lame de Brasier', type: 'equip', slot: 'weapon', atk: 55, color: '#ff6a1a', sell: 1600 },
+  sword_goliath: { name: 'Lame de Goliath', type: 'equip', slot: 'weapon', atk: 65, color: '#97a3ad', sell: 2000 },
+  sword_nemesis: { name: "Lame de Némésis", type: 'equip', slot: 'weapon', atk: 70, color: '#b36bff', sell: 2500 },
+  axe1:   { name: 'Hache de cuivre', type: 'equip', slot: 'axe', speed: .15, color: '#d9793a', sell: 25 },
+  axe2:   { name: 'Hache de fer', type: 'equip', slot: 'axe', speed: .30, color: '#c9d2da', sell: 100 },
+  axe3:   { name: 'Hache de mithril', type: 'equip', slot: 'axe', speed: .50, color: '#4fd1c5', sell: 350 },
+  axe4:   { name: "Hache d'obsidienne", type: 'equip', slot: 'axe', speed: .70, color: '#3a3a55', sell: 800 },
+  axe5:   { name: 'Hache du Roi des Glaces', type: 'equip', slot: 'axe', speed: 1, color: '#8fe3ff', sell: 1600 },
+  pick1:  { name: 'Pioche de cuivre', type: 'equip', slot: 'pick', speed: .15, color: '#d9793a', sell: 25 },
+  pick2:  { name: 'Pioche de fer', type: 'equip', slot: 'pick', speed: .30, color: '#c9d2da', sell: 100 },
+  pick3:  { name: 'Pioche de mithril', type: 'equip', slot: 'pick', speed: .50, color: '#4fd1c5', sell: 350 },
+  pick4:  { name: "Pioche d'obsidienne", type: 'equip', slot: 'pick', speed: .70, color: '#3a3a55', sell: 800 },
+  pick5:  { name: 'Pioche du Roi des Glaces', type: 'equip', slot: 'pick', speed: 1, color: '#8fe3ff', sell: 1600 },
+  pick6:  { name: 'Pioche de diamant', type: 'equip', slot: 'pick', speed: 1.2, color: '#8fe3ff', sell: 3000 },
   armor1:  { name: 'Plastron de cuivre', type: 'equip', slot: 'body', def: 3, color: '#c46f36', sell: 40 },
   armor2:  { name: 'Armure de fer', type: 'equip', slot: 'body', def: 7, color: '#97a3ad', sell: 150 },
   armor3:  { name: 'Armure de mithril', type: 'equip', slot: 'body', def: 13, color: '#3ba99f', sell: 500 },
@@ -444,27 +584,48 @@ const ITEMS = {
 const RECIPES = [
   { out: 'potion', lvl: 1,  xp: 18,  in: { gel: 2 } },
   { out: 'sword1', lvl: 1,  xp: 60,  in: { copper: 3, wood: 3 } },
+  { out: 'axe1', lvl: 1,  xp: 60,  in: { copper: 3, wood: 3 } },
+  { out: 'pick1', lvl: 1,  xp: 60,  in: { copper: 3, wood: 3 } },
+  { out: 'rod', lvl: 1,  xp: 60,  in: { wood: 3, copper: 2 } },
   { out: 'helm1',  lvl: 2,  xp: 70,  in: { copper: 4 } },
   { out: 'armor1', lvl: 3,  xp: 110, in: { copper: 7, wood: 2 } },
   { out: 'sword2', lvl: 5,  xp: 230, in: { iron: 5, oak: 3 } },
+  { out: 'axe2', lvl: 5,  xp: 230, in: { iron: 5, oak: 3 } },
+  { out: 'pick2', lvl: 5,  xp: 230, in: { iron: 5, oak: 3 } },
   { out: 'helm2',  lvl: 6,  xp: 240, in: { iron: 6, fur: 2 } },
   { out: 'armor2', lvl: 7,  xp: 380, in: { iron: 10, fur: 4 } },
   { out: 'elixir', lvl: 8,  xp: 120, in: { gel: 4, bone: 1 } },
   { out: 'sword3', lvl: 10, xp: 800, in: { mithril: 7, magic: 4 } },
+  { out: 'axe3', lvl: 10, xp: 800, in: { mithril: 7, magic: 4 } },
+  { out: 'pick3', lvl: 10, xp: 800, in: { mithril: 7, magic: 4 } },
   { out: 'helm3',  lvl: 11, xp: 800, in: { mithril: 8, bone: 3 } },
   { out: 'armor3', lvl: 12, xp: 1200, in: { mithril: 14, bone: 6 } },
   { out: 'darkelixir', lvl: 11, xp: 300, in: { essence: 3, gel: 2 } },
   { out: 'sword4', lvl: 12, xp: 1600, in: { obsidian: 8, darkwood: 5 } },
+  { out: 'axe4', lvl: 12, xp: 1600, in: { obsidian: 8, darkwood: 5 } },
+  { out: 'pick4', lvl: 12, xp: 1600, in: { obsidian: 8, darkwood: 5 } },
   { out: 'helm4',  lvl: 12, xp: 1400, in: { obsidian: 8, bone: 4 } },
   { out: 'armor4', lvl: 13, xp: 2000, in: { obsidian: 12, darkwood: 6 } },
   { out: 'royalelixir', lvl: 14, xp: 500, in: { ice: 3, crystal: 2, gel: 2 } },
   { out: 'sword5', lvl: 15, xp: 2600, in: { crystal: 6, frostwood: 5, obsidian: 4 } },
+  { out: 'axe5', lvl: 15, xp: 2600, in: { crystal: 6, frostwood: 5, obsidian: 4 } },
+  { out: 'pick5', lvl: 15, xp: 2600, in: { crystal: 6, frostwood: 5, obsidian: 4 } },
   { out: 'helm5', lvl: 15, xp: 2200, in: { crystal: 6, mistwood: 4, bone: 4 } },
   { out: 'armor5', lvl: 16, xp: 3000, in: { crystal: 10, mistwood: 6, obsidian: 4 } },
+  { out: 'pick6', lvl: 16, xp: 4000, in: { diamond: 6, crystal: 4 } },
+];
+
+// Recettes de cuisine (v4.6) : 1 cru -> 1 grillé, cuit au feu de camp.
+// xp = XP Cuisine gagnée si la cuisson réussit (le raté ne donne rien).
+const COOK_RECIPES = [
+  { in: 'fish', out: 'fish_grilled', xp: 20 },
+  { in: 'salmon', out: 'salmon_grilled', xp: 40 },
+  { in: 'trout', out: 'trout_grilled', xp: 60 }, // v4.7 : truite du Grand Lac
 ];
 
 const NODES = {
   tree:    { name: 'Arbre', skill: 'wood', lvl: 1, xp: 25, item: 'wood', time: 1.5, respawn: 7, kind: 'tree', color: '#3f8f3a' },
+  appletree:{ name: 'Pommier', skill: 'wood', lvl: 1, xp: 25, item: 'apple', time: 1.5, respawn: 7, kind: 'tree', color: '#3f8f3a' },
   oak:     { name: 'Chêne', skill: 'wood', lvl: 5, xp: 60, item: 'oak', time: 2.0, respawn: 11, kind: 'tree', color: '#a3a832' },
   magic:   { name: 'Arbre magique', skill: 'wood', lvl: 10, xp: 140, item: 'magic', time: 2.6, respawn: 16, kind: 'tree', color: '#7b5fe0' },
   darkwood:{ name: 'Arbre sombre', skill: 'wood', lvl: 12, xp: 220, item: 'darkwood', time: 3.0, respawn: 18, kind: 'tree', color: '#5a3d7a' },
@@ -476,6 +637,14 @@ const NODES = {
   ice:     { name: 'Filon de glace éternelle', skill: 'mining', lvl: 15, xp: 340, item: 'ice', time: 3.5, respawn: 20, kind: 'rock', color: '#8fe3ff' },
   mistwood:{ name: 'Saule brumeux', skill: 'wood', lvl: 16, xp: 370, item: 'mistwood', time: 3.6, respawn: 20, kind: 'tree', color: '#7a9a6a' },
   crystal: { name: 'Filon de cristal de brume', skill: 'mining', lvl: 17, xp: 410, item: 'crystal', time: 3.8, respawn: 22, kind: 'rock', color: '#9a7fe0' },
+  silver:  { name: "Filon d'argent", skill: 'mining', lvl: 15, xp: 300, item: 'silver', time: 3.4, respawn: 20, kind: 'rock', color: '#c9d2da' },
+  gold:    { name: "Filon d'or", skill: 'mining', lvl: 30, xp: 600, item: 'gold', time: 4.0, respawn: 24, kind: 'rock', color: '#ffd257' },
+  emerald: { name: "Filon d'émeraude", skill: 'mining', lvl: 35, xp: 750, item: 'emerald', time: 4.2, respawn: 26, kind: 'rock', color: '#3ddc84' },
+  ruby:    { name: 'Filon de rubis', skill: 'mining', lvl: 50, xp: 1100, item: 'ruby', time: 4.6, respawn: 28, kind: 'rock', color: '#e0453a' },
+  diamond: { name: 'Filon de diamant', skill: 'mining', lvl: 60, xp: 1500, item: 'diamond', time: 5.0, respawn: 30, kind: 'rock', color: '#8fe3ff' },
+  fish:    { name: 'Point de pêche', skill: 'fishing', lvl: 1, xp: 30, item: 'fish', time: 2.0, respawn: 8, kind: 'spot', color: '#7ab8d9' },
+  salmon:  { name: 'Banc de saumons', skill: 'fishing', lvl: 10, xp: 120, item: 'salmon', time: 3.0, respawn: 14, kind: 'spot', color: '#e07a5a' },
+  trout:   { name: 'Banc de truites', skill: 'fishing', lvl: 20, xp: 200, item: 'trout', time: 3.5, respawn: 16, kind: 'spot', color: '#7ab8a0' },
 };
 
 const MOBS = {
@@ -483,17 +652,48 @@ const MOBS = {
   wolf:     { name: 'Loup', lvl: 5, hp: 95, atk: 12, xp: 95, gold: [12, 28], respawn: 9, size: 1.1, drops: [['fur', .8], ['potion', .25]] },
   skeleton: { name: 'Squelette', lvl: 10, hp: 240, atk: 25, xp: 260, gold: [40, 85], respawn: 12, size: 1.1, drops: [['bone', .8], ['elixir', .15]] },
   bat:      { name: 'Chauve-souris géante', lvl: 12, hp: 300, atk: 28, xp: 340, gold: [50, 110], respawn: 10, size: .9, drops: [['fur', .6], ['potion', .3]] },
-  shadow:   { name: 'Loup d\'ombre', lvl: 13, hp: 380, atk: 30, xp: 420, gold: [60, 130], respawn: 11, size: 1.1, drops: [['essence', .7], ['elixir', .15]] },
-  treant:   { name: 'Tréant sombre', lvl: 15, hp: 520, atk: 34, xp: 560, gold: [90, 180], respawn: 13, size: 1.4, drops: [['darkwood', .9], ['essence', .4]] },
+  shadow:   { name: 'Loup d\'ombre', lvl: 13, hp: 380, atk: 30, xp: 420, gold: [60, 130], respawn: 11, size: 1.1, status: { type: 'bleed', chance: 0.3, dps: 2, dur: 8 }, drops: [['essence', .7], ['elixir', .15]] },
+  treant:   { name: 'Tréant sombre', lvl: 15, hp: 520, atk: 34, xp: 560, gold: [90, 180], respawn: 13, size: 1.4, status: { type: 'bleed', chance: 0.3, dps: 2, dur: 8 }, drops: [['darkwood', .9], ['essence', .4]] },
   golem:    { name: 'Golem de pierre', lvl: 16, hp: 700, atk: 38, xp: 700, gold: [120, 220], respawn: 14, size: 1.4, drops: [['obsidian', .8], ['iron', .5]] },
-  wraith:   { name: 'Spectre des Profondeurs', lvl: 20, hp: 2400, atk: 52, xp: 5000, gold: [1500, 2500], respawn: 90, size: 1.8, boss: true, drops: [['spectral', 1], ['elixir', 2]] },
-  dragon:   { name: 'Ignarok', lvl: 18, hp: 1600, atk: 44, xp: 3000, gold: [800, 1400], respawn: 60, size: 2.3, boss: true, drops: [['scale', 1], ['elixir', 1]] },
+  diamondgolem: { name: 'Golem de diamant', lvl: 45, hp: 9000, atk: 110, xp: 25000, gold: [8000, 12000], respawn: 120, size: 1.8, drops: [['diamond', .8], ['ruby', .5]] },
+  wraith:   { name: 'Spectre des Profondeurs', lvl: 20, hp: 2400, atk: 52, xp: 5000, gold: [1500, 2500], respawn: 90, size: 1.8, boss: true, drops: [['spectral', 1], ['elixir', 2]], rare: [{ item: 'veil_spectral', chance: 0.10 }] },
+  dragon:   { name: 'Ignarok', lvl: 18, hp: 1600, atk: 44, xp: 3000, gold: [800, 1400], respawn: 60, size: 2.3, boss: true, drops: [['scale', 1], ['elixir', 1]], rare: [{ item: 'sword_ignarok', chance: 0.10 }] },
   frostwolf:{ name: 'Loup de givre', lvl: 21, hp: 950, atk: 55, xp: 1000, gold: [160, 300], respawn: 12, size: 1.1, drops: [['fur', .7], ['ice', .4]] },
   yeti:     { name: 'Yéti des cimes', lvl: 23, hp: 1250, atk: 62, xp: 1300, gold: [200, 360], respawn: 14, size: 1.5, drops: [['frostwood', .9], ['ice', .5]] },
   wisp:     { name: 'Feu follet ancien', lvl: 24, hp: 1350, atk: 65, xp: 1450, gold: [220, 400], respawn: 13, size: 1, drops: [['essence', .7], ['crystal', .5]] },
-  hydra:    { name: 'Hydre des brumes', lvl: 26, hp: 1800, atk: 72, xp: 1800, gold: [280, 500], respawn: 15, size: 1.6, drops: [['crystal', .8], ['mistwood', .6]] },
-  frostking:{ name: 'Le Roi des Glaces', lvl: 29, hp: 4500, atk: 78, xp: 12000, gold: [4000, 6000], respawn: 120, size: 2.3, boss: true, drops: [['frostcrown', 1], ['crystal', 3], ['royalelixir', 1]] },
+  hydra:    { name: 'Hydre des brumes', lvl: 26, hp: 1800, atk: 72, xp: 1800, gold: [280, 500], respawn: 15, size: 1.6, status: { type: 'poison', chance: 0.35, dps: 2, dur: 6 }, drops: [['crystal', .8], ['mistwood', .6]] },
+  // v4.7 : mob de feu des Terres Brûlées (sud-est), lvl 35, brûlure.
+  ember:    { name: 'Élémentaire de feu', lvl: 35, hp: 3500, atk: 95, xp: 5000, gold: [600, 1200], respawn: 15, size: 1.4, status: { type: 'burn', chance: 0.35, dps: 3, dur: 5 }, drops: [['scale', .6], ['royalelixir', .15]] },
+  frostking:{ name: 'Le Roi des Glaces', lvl: 29, hp: 4500, atk: 78, xp: 12000, gold: [4000, 6000], respawn: 120, size: 2.3, boss: true, status: { type: 'freeze', chance: 0.35, dps: 0, dur: 4 }, drops: [['frostcrown', 1], ['crystal', 3], ['royalelixir', 1]], rare: [{ item: 'frostcrown', chance: 0.10 }, { item: 'sword_frost', chance: 0.10 }] },
+  // Boss de haut niveau v4.5 (travailleur 2) : calibrés pour un joueur
+  // Combat 99 (1668 PV, défense max 39, ~300 dégâts/coup avec la meilleure
+  // épée + pack) — durs mais gagnables avec potions et équipement max.
+  // Dégâts subis = max(1, atk x rand(.8,1.2) - def), attaque toutes les 1,5 s.
+  brasier:  { name: 'Brasier, le Seigneur des Flammes', lvl: 50, hp: 10000, atk: 120, xp: 30000, gold: [12000, 18000], respawn: 180, size: 2.0, boss: true, status: { type: 'burn', chance: 0.35, dps: 3, dur: 5 }, drops: [['scale', 1], ['royalelixir', 1]], rare: [{ item: 'sword_brasier', chance: 0.10 }] },
+  goliath:  { name: 'Goliath de Granit', lvl: 75, hp: 20000, atk: 160, xp: 60000, gold: [25000, 40000], respawn: 240, size: 2.4, boss: true, drops: [['obsidian', 1], ['crystal', 1], ['royalelixir', 1]], rare: [{ item: 'sword_goliath', chance: 0.10 }] },
+  nemesis:  { name: 'Némésis, le Dévoreur d\'Âmes', lvl: 99, hp: 30000, atk: 200, xp: 100000, gold: [50000, 80000], gems: 500, respawn: 300, size: 2.3, boss: true, drops: [['spectral', 1], ['crystal', 1], ['royalelixir', 1]], rare: [{ item: 'cape_nemesis', chance: 0.10 }, { item: 'sword_nemesis', chance: 0.10 }] },
 };
+
+// ---------- Drops rares des boss (v4.6) ----------
+// Un tirage indépendant par entrée de `MOBS[boss].rare` (~10 % chacune) ;
+// un boss peut donc donner deux drops rares à la fois (cosmétique + arme).
+// La liste sert à la Collection du profil et à la validation des
+// sauvegardes ; les tirages eux-mêmes vivent dans MOBS[].rare.
+// 'frostcrown' : l'item ressource du même nom (drop garanti du Roi des
+// Glaces) existe déjà ; le drop rare est la version cosmétique (skin),
+// dans l'espace de noms COSMETICS, séparé de l'inventaire.
+const RARE_DROPS = [
+  { boss: 'dragon', item: 'sword_ignarok' },
+  { boss: 'wraith', item: 'veil_spectral' },
+  { boss: 'frostking', item: 'frostcrown' },
+  { boss: 'frostking', item: 'sword_frost' },
+  { boss: 'brasier', item: 'sword_brasier' },
+  { boss: 'goliath', item: 'sword_goliath' },
+  { boss: 'nemesis', item: 'cape_nemesis' },
+  { boss: 'nemesis', item: 'sword_nemesis' },
+];
+function isRareDrop(item) { return RARE_DROPS.some(r => r.item === item); }
+function rareDropName(item) { return COSMETICS[item] ? cosmeticName(item) : itemName(item); }
 
 const QUESTS = [
   { text: 'Coupe 3 bûches dans la forêt (au nord)', ev: 'get:wood', n: 3, gold: 40, target: 'tree' },
@@ -510,12 +710,33 @@ const QUESTS = [
   { text: 'Vaincs 8 tréants sombres dans la Forêt Sombre', ev: 'kill:treant', n: 8, gold: 1500, target: 'treant' },
   { text: 'Vaincs 6 golems de pierre dans les Mines Profondes', ev: 'kill:golem', n: 6, gold: 2000, target: 'golem' },
   { text: 'Abats le Spectre des Profondeurs, gardien des Mines', ev: 'kill:wraith', n: 1, gold: 8000, target: 'wraith' },
-  { text: 'Coupe 5 bois givrés dans les Cimes Gelées (à l\'est, au sud de la Forêt Sombre)', ev: 'get:frostwood', n: 5, gold: 1000, target: 'frostwood' },
-  { text: 'Mine 5 cristaux de brume dans le Marais des Brumes (à l\'est, au sud des Cimes Gelées)', ev: 'get:crystal', n: 5, gold: 1500, target: 'crystal' },
+  { text: 'Coupe 5 bois givrés dans les Cimes Gelées (au nord)', ev: 'get:frostwood', n: 5, gold: 1000, target: 'frostwood' },
+  { text: 'Mine 5 cristaux de brume dans le Marais des Brumes (à l\'est)', ev: 'get:crystal', n: 5, gold: 1500, target: 'crystal' },
   { text: 'Forge une Lame du Roi des Glaces à l\'enclume', ev: 'craft:sword5', n: 1, gold: 2500, target: 'anvil' },
   { text: 'Vaincs 6 yétis des cimes dans les Cimes Gelées', ev: 'kill:yeti', n: 6, gold: 3000, target: 'yeti' },
   { text: 'Vaincs 5 hydres des brumes dans le Marais des Brumes', ev: 'kill:hydra', n: 5, gold: 4000, target: 'hydra' },
   { text: 'Abats le Roi des Glaces, souverain des Cimes Gelées', ev: 'kill:frostking', n: 1, gold: 15000, target: 'frostking' },
+];
+
+// ---------- Succès (v4.6) ----------
+// Récompenses en gemmes volontairement petites (25-100) pour ne pas
+// casser l'économie : le total des 12 succès vaut 700 gemmes, soit moins
+// qu'un Pack Débutant acheté (1200 gemmes). Table dans config.js comme
+// toutes les autres données de jeu (QUESTS, ITEMS) : pas de nouveau module,
+// donc build.js et index.html n'ont rien de plus à charger.
+const ACHIEVEMENTS = [
+  { id: 'first_fish', name: 'Premier poisson', desc: 'Attrape ton premier poisson.', gems: 25 },
+  { id: 'first_cook', name: 'Premier plat cuisiné', desc: 'Cuisine ton premier poisson.', gems: 25 },
+  { id: 'first_crit', name: 'Premier coup critique', desc: 'Inflige ton premier coup critique.', gems: 25 },
+  { id: 'first_meal', name: 'Premier repas', desc: 'Mange ton premier repas.', gems: 25 },
+  { id: 'first_boss', name: 'Premier boss vaincu', desc: 'Vaincs ton premier boss.', gems: 50 },
+  { id: 'first_rare', name: 'Premier drop rare', desc: 'Obtiens ton premier butin rare.', gems: 50 },
+  { id: 'quests_10', name: 'Aventurier confirmé', desc: 'Termine 10 quêtes.', gems: 50 },
+  { id: 'harvest_100', name: 'Récolte intensive', desc: 'Récolte 100 nœuds.', gems: 50 },
+  { id: 'level_99', name: 'Maître absolu', desc: 'Atteins le niveau 99 dans une compétence.', gems: 100 },
+  { id: 'quests_20', name: 'Légende de Valombre', desc: 'Termine les 20 quêtes.', gems: 100 },
+  { id: 'millionaire', name: 'Millionnaire', desc: 'Possède 1 000 000 d\'or.', gems: 100 },
+  { id: 'nemesis_slayer', name: 'Fléau de Némésis', desc: 'Vaincs Némésis, le Dévoreur d\'Âmes.', gems: 100 },
 ];
 
 // ---------- Cosmétiques (aucune stat : jamais pay-to-win) ----------
@@ -545,17 +766,187 @@ const COSMETICS = {
   pet_wisp:      { slot: 'pet', name: 'Feu follet', price: 750, rarity: 'epic', kind: 'wisp', color: '#b36bff' },
   pet_golem:     { slot: 'pet', name: 'Golem pépite', price: 950, rarity: 'epic', kind: 'golem', color: '#ffd257' },
   pet_dragon:    { slot: 'pet', name: 'Dragonnet', price: 2000, rarity: 'legend', kind: 'dragon', color: '#e0453a' },
+  skin_frost:    { slot: 'skin', name: 'Seigneur du givre', price: 2000, rarity: 'legend', look: { body: '#bcd9e8', trim: '#8fe3ff', head: '#dff2ff', hat: 'helm', cape: '#5a8aa8', weapon: '#8fe3ff', eyes: '#dff2ff' } },
+  skin_shadow:   { slot: 'skin', name: 'Rôdeur des brumes', price: 1200, rarity: 'epic', look: { body: '#2e3d33', trim: '#9a7fe0', head: '#3d5a3a', hat: 'helm', cape: '#22301f', weapon: '#9a7fe0' } },
+  skin_forest:   { slot: 'skin', name: 'Gardien de la forêt', price: 900, rarity: 'epic', look: { body: '#3f8f3a', trim: '#c7ff8a', head: '#2d5a27', hat: 'helm', cape: '#2d5a27', weapon: '#c7ff8a' } },
+  aura_nature:   { slot: 'aura', name: 'Aura sylvestre', price: 600, rarity: 'epic', color: '#7ee07a' },
+  aura_shadow:   { slot: 'aura', name: "Aura d'ombre", price: 1000, rarity: 'epic', color: '#6c3bb5' },
+  trail_frost:   { slot: 'trail', name: 'Pas givrés', price: 700, rarity: 'epic', colors: ['#bcd9e8', '#8fe3ff'] },
+  trail_shadow:  { slot: 'trail', name: "Pas d'ombre", price: 800, rarity: 'epic', colors: ['#6c3bb5', '#2b2b3a'] },
+  lvl_frost:     { slot: 'levelfx', name: 'Pluie de givre', price: 900, rarity: 'epic', colors: ['#bcd9e8', '#8fe3ff', '#ffffff'] },
+  crit_frost:    { slot: 'critfx', name: 'Éclats de givre', price: 800, rarity: 'epic', colors: ['#8fe3ff', '#bcd9e8'] },
+  pet_frostwisp: { slot: 'pet', name: 'Feu follet givré', price: 900, rarity: 'epic', kind: 'wisp', color: '#8fe3ff' },
+  pet_embercat:  { slot: 'pet', name: 'Chat de braise', price: 600, rarity: 'rare', kind: 'cat', color: '#ff6a1a' },
+  // Cosmétiques drops rares des boss (v4.6) : jamais vendus en boutique
+  // (filtrés dans v_shop), obtenus uniquement par le tirage ~10 % du boss.
+  // Le prix affiché ne sert qu'à valoriser l'objet ; aucun chemin d'achat
+  // ne les propose. 'frostcrown' reprend l'id de l'item ressource du même
+  // nom (drop garanti du Roi des Glaces) : espaces de noms séparés.
+  veil_spectral: { slot: 'skin', name: 'Voile spectral', price: 1500, rarity: 'legend', dropOnly: true, look: { body: '#3a2a5a', trim: '#e4c6ff', head: '#e4c6ff', hat: 'horns', cape: '#6c3bb5', weapon: '#e4c6ff', eyes: '#e4c6ff' } },
+  frostcrown:    { slot: 'skin', name: 'Couronne du Roi des Glaces', price: 2500, rarity: 'legend', dropOnly: true, look: { body: '#5a8aa8', trim: '#8fe3ff', head: '#dff2ff', hat: 'crown', cape: '#5a8aa8', weapon: '#8fe3ff', eyes: '#dff2ff' } },
+  cape_nemesis:  { slot: 'skin', name: 'Cape de Némésis', price: 3000, rarity: 'legend', dropOnly: true, look: { body: '#1a1026', trim: '#b36bff', head: '#2b1a3a', hat: 'horns', cape: '#b36bff', weapon: '#b36bff', eyes: '#ff3b1a' } },
 };
 const THEME_PACKS = [
-  { id: 'pack_obsidian', name: 'Pack Chevalier d\'Obsidienne', price: 2100, items: ['skin_obsidian', 'aura_void', 'trail_crystal', 'crit_bolt', 'pet_wisp'] },
-  { id: 'pack_miner', name: 'Pack Mineur Doré', price: 2300, items: ['skin_miner', 'aura_gold', 'trail_gold', 'crit_coins', 'pet_golem'] },
-  { id: 'pack_dragon', name: 'Pack Dragon', price: 5500, items: ['skin_dragon', 'aura_flame', 'trail_embers', 'lvl_dragon', 'crit_dragon', 'pet_dragon'] },
+  { id: 'pack_obsidian', name: 'Pack Chevalier d\'Obsidienne', price: 2100, dmgPct: 5, items: ['skin_obsidian', 'aura_void', 'trail_crystal', 'crit_bolt', 'pet_wisp'] },
+  { id: 'pack_miner', name: 'Pack Mineur Doré', price: 2300, dmgPct: 8, items: ['skin_miner', 'aura_gold', 'trail_gold', 'crit_coins', 'pet_golem'] },
+  { id: 'pack_dragon', name: 'Pack Dragon', price: 5500, dmgPct: 15, items: ['skin_dragon', 'aura_flame', 'trail_embers', 'lvl_dragon', 'crit_dragon', 'pet_dragon'] },
+  { id: 'pack_frost', name: 'Pack Givre', price: 3900, dmgPct: 10, items: ['skin_frost', 'aura_frost', 'trail_frost', 'crit_frost', 'pet_frostwisp'] },
 ];
 const GEM_PACKS = [
   { id: 'gems_starter', name: 'Pack Débutant', gems: 1200, price: '3,99 $' },
   { id: 'gems_adventurer', name: 'Pack Aventurier', gems: 4000, price: '9,99 $', tag: 'Populaire' },
   { id: 'gems_legend', name: 'Pack Légendaire', gems: 12000, price: '24,99 $', tag: 'Meilleure valeur' },
 ];
+</script>
+<script>
+// Son et musique 100 % proceduraux (Web Audio API, aucun fichier audio).
+// - Aucun autoplay : AudioContext cree seulement apres une premiere
+//   interaction du joueur (pointerdown / keydown), politique navigateurs.
+// - Tout est protege : si AudioContext est absent ou refuse, le jeu
+//   continue en silence, sans jamais planter.
+// - sfxSafe(n) est l'aide globale utilisee par game.js / ui.js /
+//   actor.js : appelable meme si ce fichier n'est pas charge.
+const AudioSys = {
+  ctx: null, master: null, musicGain: null, muted: false,
+  initialized: false, _listening: false, _musicTimer: null, _step: 0,
+
+  // Presets SFX : [type, freq debut, freq fin, duree (s), gain, delai (s)].
+  // Plusieurs lignes = notes enchainees (arpège, double blip).
+  SFX: {
+    swing:   [['sawtooth', 320, 90, 0.12, 0.10, 0]],
+    coin:    [['sine', 988, 988, 0.07, 0.12, 0], ['sine', 1319, 1319, 0.12, 0.12, 0.07]],
+    levelup: [['sine', 523, 523, 0.09, 0.12, 0], ['sine', 659, 659, 0.09, 0.12, 0.09], ['sine', 784, 784, 0.09, 0.12, 0.18], ['sine', 1047, 1047, 0.18, 0.12, 0.27]],
+    splash:  [['sine', 600, 150, 0.25, 0.12, 0], ['sine', 300, 90, 0.18, 0.07, 0.05]],
+    eat:     [['triangle', 300, 200, 0.08, 0.12, 0], ['triangle', 260, 170, 0.08, 0.12, 0.10]],
+    forge:   [['square', 1200, 300, 0.08, 0.08, 0], ['square', 1800, 1800, 0.05, 0.06, 0.02], ['square', 900, 250, 0.08, 0.08, 0.12]],
+    roar:    [['sawtooth', 90, 42, 0.7, 0.18, 0], ['sawtooth', 70, 38, 0.7, 0.14, 0.03]],
+    click:   [['square', 800, 800, 0.04, 0.05, 0]],
+  },
+  SFX_NAMES: ['swing', 'coin', 'levelup', 'splash', 'eat', 'forge', 'roar', 'click'],
+
+  // Mélodie chiptune discrète (la mineur), boucle de 16 pas (croches).
+  // Basse : une note par temps (4 pas). Volumes bas par design.
+  MELODY: [440, 523.25, 659.25, 523.25, 440, 523.25, 659.25, 880, 659.25, 523.25, 440, 329.63, 392, 440, 0, 0],
+  BASS: [110, 110, 130.81, 164.81],
+  STEP_MS: 227, // ~132 BPM en croches
+
+  _audioCtor() {
+    try {
+      const w = typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null);
+      return (w && (w.AudioContext || w.webkitAudioContext)) || null;
+    } catch (e) { return null; }
+  },
+
+  // Ecoute la premiere interaction, une seule fois. Jamais d'autoplay.
+  arm() {
+    if (this._listening) return;
+    this._listening = true;
+    try {
+      const h = () => this.init();
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('pointerdown', h, { once: true });
+        document.addEventListener('keydown', h, { once: true });
+      } else if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('pointerdown', h, { once: true });
+        window.addEventListener('keydown', h, { once: true });
+      }
+    } catch (e) { /* audio indisponible : jeu silencieux */ }
+  },
+
+  init() {
+    if (this.initialized) return true;
+    try {
+      const Ctor = this._audioCtor();
+      if (!Ctor) return false;
+      this.ctx = new Ctor();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 1;
+      this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 0.5;
+      this.musicGain.connect(this.master);
+      // Preference sauvegardee (Game.state.muted) si le jeu est deja charge.
+      if (typeof Game !== 'undefined' && Game.state && Game.state.muted === true) this.muted = true;
+      if (this.muted) this.master.gain.value = 0;
+      if (this.ctx.resume) { const r = this.ctx.resume(); if (r && r.catch) r.catch(() => {}); }
+      this.initialized = true;
+      this.startMusic();
+      return true;
+    } catch (e) {
+      this.ctx = null;
+      return false;
+    }
+  },
+
+  setMuted(m) {
+    this.muted = !!m;
+    try {
+      if (this.ctx && this.master) this.master.gain.value = this.muted ? 0 : 1;
+      if (this.muted) this.stopMusic(); else if (this.initialized) this.startMusic();
+    } catch (e) {}
+    return this.muted;
+  },
+  toggleMute() { return this.setMuted(!this.muted); },
+
+  _blip(type, f0, f1, dur, gain, delay, dest) {
+    const t0 = this.ctx.currentTime + (delay || 0);
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t0);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(dest || this.master);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+
+  sfx(name) {
+    try {
+      if (!this.initialized || !this.ctx || this.muted) return false;
+      const seq = this.SFX[name];
+      if (!seq) return false;
+      for (const [type, f0, f1, dur, gain, delay] of seq) this._blip(type, f0, f1, dur, gain, delay);
+      return true;
+    } catch (e) { return false; }
+  },
+
+  _musicStep() {
+    try {
+      if (!this.initialized || !this.ctx || this.muted) return;
+      const i = this._step % 16;
+      const m = this.MELODY[i];
+      if (m) this._blip('square', m, m, 0.20, 0.035, 0, this.musicGain);
+      if (i % 4 === 0) {
+        const b = this.BASS[(i / 4) % 4];
+        if (b) this._blip('triangle', b, b, 0.42, 0.06, 0, this.musicGain);
+      }
+      this._step++;
+    } catch (e) {}
+  },
+
+  startMusic() {
+    try {
+      if (!this.initialized || this.muted || this._musicTimer !== null) return false;
+      if (typeof setInterval === 'undefined') return false;
+      this._musicTimer = setInterval(() => this._musicStep(), this.STEP_MS);
+      return true;
+    } catch (e) { return false; }
+  },
+  stopMusic() {
+    try {
+      if (this._musicTimer !== null) { clearInterval(this._musicTimer); this._musicTimer = null; }
+    } catch (e) {}
+    return true;
+  },
+};
+// Armer l'ecoute des la premiere interaction, au chargement du script.
+AudioSys.arm();
+
+// Aide globale, sure meme si AudioSys est absent (vieux dist, harnais
+// sans audio.js) : chaque appel est protege, le jeu ne plante jamais.
+function sfxSafe(n) {
+  try { if (typeof AudioSys !== 'undefined' && AudioSys.sfx) AudioSys.sfx(n); } catch (e) {}
+}
 </script>
 <script>
 // Bus d'événements : les systèmes émettent, l'UI et les quêtes écoutent.
@@ -793,20 +1184,34 @@ const Shop = {
 </script>
 <script>
 // Carte en tuiles + collisions + pathfinding A*.
-const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6, DARKFOREST: 7, DEEPSTONE: 8, SNOW: 9, MARSH: 10 };
-const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f', '#22391e', '#5c5346', '#d3e5ef', '#54684f'];
+const G = { GRASS: 0, PATH: 1, WATER: 2, FOREST: 3, STONE: 4, DIRT: 5, CRYPT: 6, DARKFOREST: 7, DEEPSTONE: 8, SNOW: 9, MARSH: 10, BURNT: 11 };
+const GROUND_COLORS = ['#4d7c3a', '#b89a63', '#2f6f8f', '#365f2b', '#7d776d', '#6f7a3b', '#4a3b4f', '#22391e', '#5c5346', '#d3e5ef', '#54684f', '#5a3226'];
 const WorldMap = {
-  W: 80, H: 58, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
+  W: 112, H: 80, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [], gate: null,
   zones: [
     { key: 'village', name: 'Village de Valombre', x: 20, y: 17, w: 20, h: 14 },
-    { key: 'forest', name: 'Forêt des Murmures', x: 3, y: 2, w: 58, h: 14 },
-    { key: 'mine', name: 'Mine de Roc-Gris', x: 43, y: 16, w: 19, h: 17 },
-    { key: 'moors', name: 'Landes sauvages', x: 3, y: 33, w: 39, h: 15 },
-    { key: 'crypt', name: 'Crypte du Dragon', x: 45, y: 36, w: 17, h: 12 },
-    { key: 'darkforest', name: 'Forêt Sombre', x: 64, y: 1, w: 16, h: 25 },
-    { key: 'deepmines', name: 'Mines Profondes', x: 2, y: 50, w: 78, h: 8 },
-    { key: 'peaks', name: 'Cimes Gelées', x: 62, y: 26, w: 18, h: 11 },
-    { key: 'marsh', name: 'Marais des Brumes', x: 62, y: 38, w: 18, h: 12 },
+    // v4.7 : Forêt des Murmures rognée à l'est (x3-50) pour laisser la
+    // bande nord aux Cimes Gelées (x52-79). La quête 1 reste vraie : des
+    // arbres récoltables au nord du village, dans x3-50, y2-15.
+    { key: 'forest', name: 'Forêt des Murmures', x: 3, y: 2, w: 48, h: 14 },
+    { key: 'mine', name: 'Mine de Roc-Gris', x: 61, y: 16, w: 19, h: 17 },
+    { key: 'moors', name: 'Landes sauvages', x: 3, y: 45, w: 39, h: 24 },
+    { key: 'crypt', name: 'Crypte du Dragon', x: 63, y: 48, w: 17, h: 12 },
+    { key: 'darkforest', name: 'Forêt Sombre', x: 82, y: 1, w: 22, h: 25 },
+    { key: 'deepmines', name: 'Mines Profondes', x: 2, y: 70, w: 108, h: 8, danger: 15 },
+    // v4.7 : Cimes Gelées déplacées au NORD (y1-15), entre la Forêt des
+    // Murmures et la Forêt Sombre ; le Roi des Glaces suit au nord.
+    { key: 'peaks', name: 'Cimes Gelées', x: 52, y: 1, w: 28, h: 15, danger: 25 },
+    // Antre de Némésis (v4.5) : deux rectangles d'approche (nord et ouest)
+    // autour du boss, sans couvrir sa tuile (100, 59) — celle-ci reste
+    // dans le Marais des Brumes. Même clé : entrer dans l'un ou l'autre
+    // ne déclenche l'avertissement qu'une fois.
+    { key: 'nemesis', name: 'Antre de Némésis', x: 96, y: 55, w: 8, h: 3, danger: 50 },
+    { key: 'nemesis', name: 'Antre de Némésis', x: 96, y: 58, w: 4, h: 4, danger: 50 },
+    { key: 'marsh', name: 'Marais des Brumes', x: 80, y: 50, w: 24, h: 12 },
+    // v4.7 : Terres Brûlées, volcaniques, au sud-est (x112-139, y70-99).
+    // Ne recouvre ni les Mines Profondes (x2-109) ni aucun chemin.
+    { key: 'burnt', name: 'Terres Brûlées', x: 112, y: 70, w: 28, h: 30, danger: 40 },
   ],
   zoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); },
   build() {
@@ -816,17 +1221,22 @@ const WorldMap = {
     this.tiles = new Uint8Array(W * H); this.solid = new Uint8Array(W * H);
     const fill = (x0, y0, w, h, t) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.tiles[y * W + x] = t; };
     fill(0, 0, W, H, G.GRASS);
-    fill(2, 1, 60, 15, G.FOREST);
-    fill(43, 16, 19, 17, G.STONE);
-    fill(2, 33, 41, 16, G.DIRT);
-    fill(45, 36, 17, 12, G.CRYPT);
-    fill(64, 1, 16, 25, G.DARKFOREST);
-    fill(2, 50, 78, 8, G.DEEPSTONE);
-    fill(30, 6, 2, 52, G.PATH); fill(12, 24, 68, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
-    fill(71, 6, 2, 19, G.PATH); fill(30, 53, 48, 2, G.PATH);
+    fill(2, 1, 50, 15, G.FOREST); // v4.7 : forêt rognée (x2-51), les Cimes prennent le nord-est
+    fill(61, 16, 19, 17, G.STONE);
+    fill(2, 45, 41, 24, G.DIRT);
+    fill(63, 48, 17, 12, G.CRYPT);
+    fill(82, 1, 22, 25, G.DARKFOREST);
+    fill(2, 70, 108, 8, G.DEEPSTONE);
+    fill(30, 6, 2, 74, G.PATH); fill(20, 24, 78, 2, G.PATH); fill(30, 41, 16, 2, G.PATH);
+    fill(89, 25, 2, 37, G.PATH); fill(30, 53, 34, 2, G.PATH); fill(30, 69, 66, 2, G.PATH);
+    fill(80, 49, 24, 1, G.PATH);
     fill(26, 21, 10, 8, G.PATH);
-    for (let y = 19; y < 32; y++) for (let x = 3; x < 17; x++)
-      if (((x - 10) / 6) ** 2 + ((y - 25) / 4.5) ** 2 < 1 && this.tiles[y * W + x] !== G.PATH) { this.tiles[y * W + x] = G.WATER; this.solid[y * W + x] = 1; }
+    // v4.7 : Grand Lac (remplace l'étang v4.4) : ellipse x1-19, y12-45 sur
+    // le bord ouest. Ne recouvre ni le village (x20+), ni le chemin
+    // vertical x30, ni aucun PNJ/prop ; le sentier y24-25 commence
+    // désormais à x20, à l'est du lac. Les tuiles PATH sont préservées.
+    for (let y = 12; y < 46; y++) for (let x = 1; x < 20; x++)
+      if (((x - 10) / 9.5) ** 2 + ((y - 28.5) / 17) ** 2 < 1 && this.tiles[y * W + x] !== G.PATH) { this.tiles[y * W + x] = G.WATER; this.solid[y * W + x] = 1; }
     for (let x = 0; x < W; x++) this.solid[x] = this.solid[(H - 1) * W + x] = 1;
     for (let y = 0; y < H; y++) this.solid[y * W] = this.solid[y * W + W - 1] = 1;
     const used = (x, y) => this.solid[y * W + x] || this.tiles[y * W + x] === G.PATH;
@@ -836,15 +1246,15 @@ const WorldMap = {
       this.props.push({ type: 'house', x: (x + 1.5) * TILE, y: (y + 2) * TILE, color: c });
       for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) this.solid[(y + j) * W + x + i] = 1;
     });
-    prop('anvil', 34, 23); prop('fountain', 28, 22);
+    prop('anvil', 34, 23); prop('fountain', 28, 22); prop('campfire', 31, 23);
     this.npcs.push({ id: 'elder', name: 'Aldric l\'Ancien', tx: 28, ty: 27, color: '#d8d0c0' });
     this.npcs.push({ id: 'merchant', name: 'Mira la Marchande', tx: 35, ty: 27, color: '#3f9e7a' });
-    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 52, ty: 23, color: '#4a6b44' });
+    this.npcs.push({ id: 'ranger', name: 'Sylvain le Rôdeur', tx: 70, ty: 23, color: '#4a6b44' });
     this.npcs.forEach(n => { n.x = (n.tx + .5) * TILE; n.y = (n.ty + .5) * TILE; this.solid[n.ty * W + n.tx] = 1; });
-    // mur de la crypte + porte (emprise d'origine : x44-61, y35-47)
-    for (let y = 35; y < 48; y++) { this.tiles[y * W + 44] = G.STONE; if (y < 41 || y > 42) prop('wall', 44, y); }
-    for (let x = 44; x < 62; x++) prop('wall', x, 35);
-    this.gate = { x: 44 * TILE + 20, y: 42 * TILE, open: false };
+    // mur de la crypte + porte (emprise v4.3 : x62-79, y47-59)
+    for (let y = 47; y < 60; y++) { this.tiles[y * W + 62] = G.STONE; if (y < 53 || y > 54) prop('wall', 62, y); }
+    for (let x = 62; x < 80; x++) prop('wall', x, 47);
+    this.gate = { x: 62 * TILE + 20, y: 54 * TILE, open: false };
     this.setGate(false);
     const scatterNodes = (type, n, x0, y0, w, h) => {
       for (let k = 0, tries = 0; k < n && tries < 900; tries++) {
@@ -854,73 +1264,79 @@ const WorldMap = {
         this.solid[ty * W + tx] = 1; k++;
       }
     };
-    scatterNodes('tree', 34, 15, 8, 34, 8);
-    scatterNodes('oak', 20, 3, 2, 26, 8);
-    scatterNodes('magic', 12, 42, 2, 19, 9);
-    scatterNodes('copper', 16, 44, 17, 9, 15);
-    scatterNodes('iron', 13, 52, 17, 6, 15);
-    scatterNodes('mithril', 9, 57, 17, 5, 15);
+    scatterNodes('tree', 44, 8, 4, 40, 10);
+    scatterNodes('oak', 26, 3, 2, 44, 10);
+    scatterNodes('magic', 16, 8, 4, 40, 10); // v4.7 : repliés dans la forêt rognée (ex x50-75, devenus Cimes)
+    scatterNodes('copper', 20, 62, 17, 17, 15);
+    scatterNodes('iron', 16, 66, 17, 12, 15);
+    scatterNodes('mithril', 12, 70, 17, 9, 15);
     const spawns = (type, n, x0, y0, w, h) => {
       for (let k = 0; k < n;) { const tx = x0 + Math.floor(R() * w), ty = y0 + Math.floor(R() * h);
         if (this.solid[ty * W + tx]) continue; this.mobSpawns.push({ type, tx, ty }); k++; }
     };
-    spawns('slime', 12, 22, 34, 19, 7);
-    spawns('wolf', 10, 4, 37, 22, 10);
-    spawns('skeleton', 8, 46, 37, 10, 10);
-    spawns('dragon', 1, 58, 43, 2, 2);
-    for (let k = 0; k < 260; k++) {
+    spawns('slime', 16, 20, 46, 22, 8);
+    spawns('wolf', 14, 4, 48, 30, 12);
+    spawns('skeleton', 10, 64, 49, 10, 10);
+    spawns('dragon', 1, 76, 55, 2, 2);
+    for (let k = 0; k < 380; k++) {
       const tx = 1 + Math.floor(R() * (W - 2)), ty = 1 + Math.floor(R() * (H - 2)), t = this.tiles[ty * W + tx];
       if (this.solid[ty * W + tx] || t === G.PATH) continue;
       this.props.push({ type: t === G.STONE || t === G.CRYPT ? 'pebble' : R() < .3 ? 'flower' : 'tuft', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
     }
     // Nouvelles zones : ajoutées APRÈS le décor existant pour ne pas déplacer
     // les placements déterministes (même graine) du monde d'origine.
-    scatterNodes('darkwood', 14, 65, 2, 14, 22);
-    scatterNodes('obsidian', 12, 4, 51, 74, 6);
-    spawns('shadow', 8, 65, 3, 14, 20);
-    spawns('treant', 6, 65, 3, 14, 20);
-    spawns('bat', 8, 5, 51, 70, 6);
-    spawns('golem', 7, 5, 51, 70, 6);
-    spawns('wraith', 1, 74, 53, 3, 3);
-    // ---- Nouvelles zones v4 : Cimes Gelées (x62-79, y26-36) et Marais des
-    // Brumes (x62-79, y38-49). Région intérieure vide du monde d'origine :
-    // aucune coordonnée existante n'est décalée, W/H inchangés (80x58), et
-    // tout est ajouté APRÈS les placements déterministes d'origine, donc
-    // la graine 7 donne les mêmes NPC, spawns et nodes qu'en v3.
-    // Sols neufs, puis chemins d'accès : le sentier vertical x71-72 descend
-    // de la Forêt Sombre jusqu'au Marais, et le sentier y37 relie les deux
-    // nouvelles zones d'est en ouest (il rejoint le chemin y24-25 par le
-    // sentier vertical).
-    fill(62, 26, 18, 11, G.SNOW);
-    fill(62, 38, 18, 12, G.MARSH);
-    fill(71, 25, 2, 25, G.PATH);
-    fill(62, 37, 18, 1, G.PATH);
-    // PNJ guide des nouvelles zones. Id 'guide' : game.js runAction ne
-    // connaît que elder/merchant/ranger, donc le clic est inerte en v4
-    // (aucun plantage : le PNJ n'a pas de champ alive, l'action est
-    // simplement annulée) ; l'agent UI doit ajouter 'guide' à la liste
-    // blanche de runAction et un v_guide() dans ui.js pour activer son
-    // dialogue, comme Sylvain le Rôdeur pour les zones v3.
-    this.npcs.push({ id: 'guide', name: 'Nils le Guide', tx: 69, ty: 36, color: '#7ab8d9' });
+    scatterNodes('darkwood', 18, 83, 2, 18, 22);
+    scatterNodes('obsidian', 16, 4, 71, 104, 6);
+    spawns('shadow', 10, 83, 3, 18, 20);
+    spawns('treant', 8, 83, 3, 18, 20);
+    spawns('bat', 10, 5, 71, 100, 6);
+    spawns('golem', 9, 5, 71, 100, 6);
+    spawns('wraith', 1, 92, 73, 3, 3);
+    // ---- Nouvelles zones v4 : Marais des Brumes (x80-103, y50-61) et,
+    // depuis v4.7, Cimes Gelées au NORD (x52-79, y1-15). Région intérieure
+    // vide du monde d'origine : aucune coordonnée du village n'est décalée.
+    // Sols neufs, puis chemins d'accès : le sentier vertical x89-90 descend
+    // de la Forêt Sombre jusqu'au Marais, le sentier y49 relie les deux
+    // zones d'est en ouest, et le sentier x65-66 monte du sentier y24-25
+    // jusqu'aux Cimes Gelées.
+    fill(52, 1, 28, 15, G.SNOW);
+    fill(65, 16, 2, 9, G.PATH);
+    fill(80, 50, 24, 12, G.MARSH);
+    // PNJ guide des nouvelles zones, au croisement du sentier vertical
+    // x89-90 et du sentier y49 (angle nord-ouest du croisement).
+    this.npcs.push({ id: 'guide', name: 'Nils le Guide', tx: 88, ty: 48, color: '#7ab8d9' });
     const guide = this.npcs[this.npcs.length - 1];
     guide.x = (guide.tx + .5) * TILE; guide.y = (guide.ty + .5) * TILE;
     this.solid[guide.ty * W + guide.tx] = 1;
-    scatterNodes('frostwood', 12, 63, 27, 16, 9);
-    scatterNodes('ice', 10, 63, 27, 16, 9);
-    scatterNodes('mistwood', 12, 63, 39, 16, 9);
-    scatterNodes('crystal', 10, 63, 39, 16, 9);
-    spawns('frostwolf', 8, 63, 27, 16, 9);
-    spawns('yeti', 6, 63, 27, 16, 9);
-    spawns('wisp', 7, 63, 39, 16, 9);
-    spawns('hydra', 6, 63, 39, 16, 9);
-    spawns('frostking', 1, 75, 28, 2, 2);
+    // v4.7 : bois givrés / glace / loups / yétis / Roi des Glaces au nord.
+    scatterNodes('frostwood', 14, 53, 2, 26, 12);
+    scatterNodes('ice', 12, 53, 2, 26, 12);
+    scatterNodes('mistwood', 14, 81, 51, 20, 9);
+    scatterNodes('crystal', 12, 81, 51, 20, 9);
+    spawns('frostwolf', 10, 53, 2, 26, 12);
+    spawns('yeti', 8, 53, 2, 26, 12);
+    spawns('wisp', 9, 81, 51, 20, 9);
+    spawns('hydra', 8, 81, 51, 20, 9);
+    spawns('frostking', 1, 66, 8, 2, 2); // v4.7 : Roi des Glaces au nord (ex 93,28)
     // Décor des nouvelles zones (types déjà connus du moteur : tuft, flower, pebble).
-    for (let k = 0; k < 50; k++) {
-      const tx = 62 + Math.floor(R() * 18), ty = 26 + Math.floor(R() * 24);
+    // v4.7 : le Marais seul ici ; les Cimes ont leur propre boucle ci-dessous.
+    for (let k = 0; k < 40; k++) {
+      const tx = 80 + Math.floor(R() * 24), ty = 50 + Math.floor(R() * 12);
       if (this.solid[ty * W + tx] || this.tiles[ty * W + tx] === G.PATH) continue;
-      const t = this.tiles[ty * W + tx];
-      this.props.push({ type: t === G.SNOW ? (R() < .5 ? 'tuft' : 'pebble') : (R() < .5 ? 'flower' : 'tuft'), x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
+      this.props.push({ type: R() < .5 ? 'flower' : 'tuft', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
     }
+    for (let k = 0; k < 40; k++) {
+      const tx = 52 + Math.floor(R() * 28), ty = 1 + Math.floor(R() * 15);
+      if (this.solid[ty * W + tx] || this.tiles[ty * W + tx] === G.PATH) continue;
+      this.props.push({ type: R() < .5 ? 'tuft' : 'pebble', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
+    }
+    // ---- Terres nouvelles v4.3 (carte 112x80) : bande sauvage du sud
+    // (entre les Landes et les Mines Profondes) et frange est, pour que la
+    // carte agrandie ne soit pas que des bordures vides.
+    scatterNodes('tree', 10, 8, 63, 40, 6);
+    scatterNodes('oak', 6, 104, 4, 7, 10);
+    spawns('wolf', 6, 10, 63, 36, 6);
+    spawns('wolf', 4, 104, 28, 7, 14);
     // ---- Enclos du village (v4, décoratif) : clôtures en bois + animaux.
     // Cases d'herbe libres du village, hors chemins, maisons, PNJ et nodes.
     // Les clôtures sont solides sur leur propre emprise uniquement ; les
@@ -951,10 +1367,108 @@ const WorldMap = {
     const occupied = new Set();
     for (const p of this.props) if (p.type === 'fence' || p.type === 'animal') occupied.add(Math.floor(p.y / TILE) * W + Math.floor(p.x / TILE));
     this.props = this.props.filter(p => !(p.type === 'tuft' || p.type === 'flower' || p.type === 'pebble') || !occupied.has(Math.floor(p.y / TILE) * W + Math.floor(p.x / TILE)));
+    // ---- Points de pêche (v4.4, Grand Lac v4.7) : sur des tuiles d'eau en
+    // bordure du lac (tuile WATER avec une tuile voisine marchable), pour
+    // que le joueur puisse s'en approcher depuis la rive. Placés en fin de
+    // build() pour ne pas déplacer les placements déterministes existants.
+    // La tuile d'eau est déjà solide : le noeud l'est donc aussi, comme
+    // les autres.
+    const fishSpots = (type, n) => {
+      for (let k = 0, tries = 0; k < n && tries < 900; tries++) {
+        const tx = 2 + Math.floor(R() * 18), ty = 12 + Math.floor(R() * 34);
+        if (this.tiles[ty * W + tx] !== G.WATER) continue;
+        const shore = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+          const nx = tx + dx, ny = ty + dy;
+          return nx >= 0 && ny >= 0 && nx < W && ny < H && !this.solid[ny * W + nx] && this.tiles[ny * W + nx] !== G.WATER;
+        });
+        if (!shore) continue;
+        if (this.nodes.some(o => o.tx === tx && o.ty === ty)) continue;
+        this.nodes.push({ type, def: NODES[type], tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, alive: true, t: 0, seed: R() });
+        k++;
+      }
+    };
+    fishSpots('fish', 16);
+    fishSpots('salmon', 8);
+    fishSpots('trout', 6); // v4.7 : truites du Grand Lac
+    // Pommiers (v4.4) : dans la forêt, même région que les arbres.
+    scatterNodes('appletree', 14, 8, 4, 40, 10);
+    // Extension v4.4 : 140x100, mine agrandie (voir expand()).
+    this.expand();
+  },
+  // ---- Extension v4.4 : carte 112x80 -> 140x100, mine plus vaste. La
+  // génération d'origine est gelée à 112x80 (placements inchangés) : on
+  // élargit les tableaux, on efface les anciennes bordures est/sud (qui
+  // ne sont que la boucle de bordure, aucun contenu dessus), et le contenu
+  // neuf est placé avec une graine séparée (11) dans les marges neuves.
+  expand() {
+    const W0 = 112, H0 = 80, W2 = 140, H2 = 100;
+    const tiles2 = new Uint8Array(W2 * H2), solid2 = new Uint8Array(W2 * H2);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      tiles2[y * W2 + x] = this.tiles[y * W0 + x];
+      solid2[y * W2 + x] = this.solid[y * W0 + x];
+    }
+    this.tiles = tiles2; this.solid = solid2; this.W = W2; this.H = H2;
+    // Anciennes bordures est (x111) et sud (y79) : effacées (bordure seule).
+    for (let y = 0; y < H0; y++) this.solid[y * W2 + (W0 - 1)] = 0;
+    for (let x = 0; x < W0; x++) this.solid[(H0 - 1) * W2 + x] = 0;
+    // Nouvelles bordures.
+    for (let x = 0; x < W2; x++) this.solid[x] = this.solid[(H2 - 1) * W2 + x] = 1;
+    for (let y = 0; y < H2; y++) this.solid[y * W2] = this.solid[y * W2 + W2 - 1] = 1;
+    const fill = (x0, y0, w, h, t) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.tiles[y * W2 + x] = t; };
+    // Est : forêt prolongée (x112-139, y1-25). Sud : Mines Profondes
+    // prolongées (x2-110, y80-98, DEEPSTONE). Sentiers prolongés.
+    fill(112, 1, 28, 25, G.FOREST);
+    fill(2, 80, 108, 18, G.DEEPSTONE);
+    // v4.7 : Terres Brûlées au sud-est (x112-139, y70-99, BURNT).
+    fill(112, 70, 28, 30, G.BURNT);
+    fill(30, 80, 2, 19, G.PATH);
+    fill(98, 24, 42, 2, G.PATH);
+    const dm = this.zones.find(z => z.key === 'deepmines'); if (dm) dm.h = 28;
+    this.zones.push({ key: 'eastwood', name: "Bois de l'Est", x: 112, y: 1, w: 28, h: 25 });
+    let seed = 11;
+    const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const used = (x, y) => this.solid[y * W2 + x] || this.tiles[y * W2 + x] === G.PATH;
+    const scatterNodes = (type, n, x0, y0, w, h) => {
+      for (let k = 0, tries = 0; k < n && tries < 900; tries++) {
+        const tx = x0 + Math.floor(R() * w), ty = y0 + Math.floor(R() * h);
+        if (used(tx, ty) || used(tx - 1, ty) || used(tx + 1, ty)) continue;
+        this.nodes.push({ type, def: NODES[type], tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, alive: true, t: 0, seed: R() });
+        this.solid[ty * W2 + tx] = 1; k++;
+      }
+    };
+    const spawns = (type, n, x0, y0, w, h) => {
+      for (let k = 0; k < n;) { const tx = x0 + Math.floor(R() * w), ty = y0 + Math.floor(R() * h);
+        if (this.solid[ty * W2 + tx]) continue; this.mobSpawns.push({ type, tx, ty }); k++; }
+    };
+    scatterNodes('tree', 20, 114, 3, 24, 12);
+    scatterNodes('oak', 10, 114, 3, 24, 12);
+    scatterNodes('magic', 6, 114, 3, 24, 12);
+    scatterNodes('appletree', 8, 114, 3, 24, 12);
+    scatterNodes('obsidian', 14, 4, 81, 104, 16);
+    spawns('bat', 8, 4, 81, 104, 16);
+    spawns('golem', 6, 4, 81, 104, 16);
+    // ---- Boss de haut niveau v4.5 (travailleur 2) : placements fixes,
+    // ajoutés APRÈS les spawns ci-dessus pour ne pas déplacer leurs
+    // placements déterministes (même graine 11). Aucun spawn existant
+    // n'est déplacé. Le boss 99 (Némésis) est au bord est du Marais des
+    // Brumes — le travailleur 3 y placera sa zone dangereuse.
+    // v4.7 : Brasier déménage dans les Terres Brûlées (ex 55,92, Mines
+    // Profondes), avec des élémentaires de feu (mob 'ember', lvl 35).
+    spawns('brasier', 1, 124, 84, 2, 2);  // Terres Brûlées (BURNT)
+    spawns('ember', 8, 114, 72, 24, 26);  // Terres Brûlées
+    spawns('goliath', 1, 125, 14, 2, 2); // Bois de l'Est
+    spawns('nemesis', 1, 100, 58, 2, 2);  // bord est du Marais des Brumes
+    for (let k = 0; k < 60; k++) {
+      const tx = 112 + Math.floor(R() * 27), ty = 1 + Math.floor(R() * 97);
+      if (this.solid[ty * W2 + tx] || this.tiles[ty * W2 + tx] === G.PATH) continue;
+      const t = this.tiles[ty * W2 + tx];
+      // v4.7 : cailloux aussi sur les Terres Brûlées (fissures de lave).
+      this.props.push({ type: t === G.DEEPSTONE || t === G.BURNT ? 'pebble' : R() < .3 ? 'flower' : 'tuft', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
+    }
   },
   setGate(open) {
     this.gate.open = open;
-    for (const y of [41, 42]) this.solid[y * this.W + 44] = open ? 0 : 1;
+    for (const y of [53, 54]) this.solid[y * this.W + 62] = open ? 0 : 1;
   },
   isSolidPx(x, y) {
     const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
@@ -993,14 +1507,166 @@ const WorldMap = {
 };
 </script>
 <script>
+// Vraie mine souterraine (v4.7) : 3 niveaux sous les Mines Profondes.
+// Chaque niveau est une « carte » comme WorldMap (W, H, tiles, solid,
+// props, nodes, mobSpawns, npcs, zones, zoneAt, findPath, isSolidPx,
+// build), avec sa propre graine deterministe. La carte de surface n'est
+// jamais touchee : l'entree ('minehole') est posee par installSurface(),
+// appelee depuis Game.init() apres WorldMap.build().
+// 0 emoji, comme tout le projet.
+const MINE_LEVEL_REQ = { mine1: 10, mine2: 30, mine3: 50 };
+const MINE_IDS = ['surface', 'mine1', 'mine2', 'mine3'];
+const MINE_W = 50, MINE_H = 30;
+
+// Mêmes algorithmes que WorldMap, en fonctions partagees : chaque niveau
+// reste autonome, sans dependre de l'objet WorldMap.
+function mineZoneAt(tx, ty) { return this.zones.find(z => tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h); }
+function mineIsSolidPx(x, y) {
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+  return tx < 0 || ty < 0 || tx >= this.W || ty >= this.H || this.solid[ty * this.W + tx];
+}
+// A* 8 directions ; si la cible est solide, s'arrete sur une case voisine.
+function mineFindPath(sx, sy, gx, gy) {
+  const { W, H } = this, s = Math.floor(sy / TILE) * W + Math.floor(sx / TILE);
+  const tx = Math.floor(gx / TILE), ty = Math.floor(gy / TILE), goal = ty * W + tx;
+  const blocked = this.solid[goal];
+  const done = i => blocked ? Math.max(Math.abs(i % W - tx), Math.abs((i / W | 0) - ty)) <= 1 : i === goal;
+  const came = new Int32Array(W * H).fill(-1), cost = new Float32Array(W * H).fill(1e9);
+  const heap = [[0, s]]; cost[s] = 0; came[s] = s;
+  const push = e => { heap.push(e); let i = heap.length - 1; while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i, a = 2 * i + 1, b = a + 1;
+    if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b;
+    if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  while (heap.length) {
+    const [, c] = pop();
+    if (done(c)) {
+      const path = []; for (let i = c; i !== s; i = came[i]) path.push({ x: (i % W + .5) * TILE, y: ((i / W | 0) + .5) * TILE });
+      return path.reverse();
+    }
+    const cx = c % W, cy = c / W | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = cx + dx, ny = cy + dy, n = ny * W + nx;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || this.solid[n]) continue;
+      if (dx && dy && (this.solid[cy * W + nx] || this.solid[ny * W + cx])) continue;
+      const nc = cost[c] + (dx && dy ? 1.414 : 1);
+      if (nc < cost[n]) { cost[n] = nc; came[n] = c; push([nc + Math.hypot(nx - tx, ny - ty), n]); }
+    }
+  }
+  return null;
+}
+
+function makeMineLevel(cfg) {
+  const m = {
+    id: cfg.id, W: MINE_W, H: MINE_H, tiles: [], solid: [], props: [], nodes: [], mobSpawns: [], npcs: [],
+    zones: [{ key: cfg.id, name: cfg.name, x: 0, y: 0, w: MINE_W, h: MINE_H, danger: cfg.danger }],
+    zoneAt: mineZoneAt, findPath: mineFindPath, isSolidPx: mineIsSolidPx,
+    // Echelles a tuiles fixes : ladderUp en haut (25,2), ladderDown en bas
+    // (25,27). `to` = carte de destination quand on clique dessus.
+    ladderUp: { tx: 25, ty: 2, to: cfg.upTo },
+    ladderDown: cfg.downTo ? { tx: 25, ty: 27, to: cfg.downTo } : null,
+    // Arrivee quand on descend dans ce niveau : juste sous l'echelle du haut.
+    arriveDown: { x: 25.5 * TILE, y: 3.5 * TILE },
+    // Arrivee quand on remonte dans ce niveau : juste au-dessus de
+    // l'echelle du bas (absent au niveau 3, qui n'a pas d'echelle du bas).
+    arriveUp: cfg.downTo ? { x: 25.5 * TILE, y: 26.5 * TILE } : null,
+    build() {
+      let seed = cfg.seed;
+      const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const { W, H } = this;
+      this.tiles = new Uint8Array(W * H); this.solid = new Uint8Array(W * H);
+      const fill = (x0, y0, w, h, t) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) this.tiles[y * W + x] = t; };
+      fill(0, 0, W, H, G.DEEPSTONE);
+      // Poches de pierre claire, pour varier le sol.
+      for (let k = 0; k < 5; k++) fill(2 + Math.floor(R() * 40), 2 + Math.floor(R() * 22), 3 + Math.floor(R() * 5), 2 + Math.floor(R() * 3), G.STONE);
+      for (let x = 0; x < W; x++) this.solid[x] = this.solid[(H - 1) * W + x] = 1;
+      for (let y = 0; y < H; y++) this.solid[y * W] = this.solid[y * W + W - 1] = 1;
+      const prop = (type, tx, ty, o = {}) => { this.props.push({ type, tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, ...o }); this.solid[ty * W + tx] = 1; };
+      prop('ladderUp', this.ladderUp.tx, this.ladderUp.ty, { to: this.ladderUp.to });
+      if (this.ladderDown) prop('ladderDown', this.ladderDown.tx, this.ladderDown.ty, { to: this.ladderDown.to });
+      const used = (x, y) => this.solid[y * W + x];
+      const scatterNodes = (type, n) => {
+        for (let k = 0, tries = 0; k < n && tries < 900; tries++) {
+          const tx = 2 + Math.floor(R() * (W - 4)), ty = 2 + Math.floor(R() * (H - 4));
+          if (used(tx, ty) || used(tx - 1, ty) || used(tx + 1, ty)) continue;
+          this.nodes.push({ type, def: NODES[type], tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, alive: true, t: 0, seed: R() });
+          this.solid[ty * W + tx] = 1; k++;
+        }
+      };
+      const spawns = (type, n) => {
+        for (let k = 0; k < n;) { const tx = 1 + Math.floor(R() * (W - 2)), ty = 1 + Math.floor(R() * (H - 2));
+          if (this.solid[ty * W + tx]) continue; this.mobSpawns.push({ type, tx, ty, map: this.id }); k++; }
+      };
+      for (const nd of cfg.nodes) scatterNodes(nd.type, nd.n);
+      for (const mb of cfg.mobs) spawns(mb.type, mb.n);
+      // Petit decor : cailloux, comme en surface.
+      for (let k = 0; k < 30; k++) {
+        const tx = 1 + Math.floor(R() * (W - 2)), ty = 1 + Math.floor(R() * (H - 2));
+        if (this.solid[ty * W + tx]) continue;
+        this.props.push({ type: 'pebble', x: (tx + R()) * TILE, y: (ty + R()) * TILE, seed: R() });
+      }
+    },
+  };
+  return m;
+}
+
+const MineMaps = {
+  mine1: makeMineLevel({ id: 'mine1', name: 'Mine — Niveau 1', seed: 101, danger: 20, upTo: 'surface', downTo: 'mine2',
+    nodes: [{ type: 'silver', n: 8 }], mobs: [{ type: 'bat', n: 6 }, { type: 'golem', n: 5 }] }),
+  mine2: makeMineLevel({ id: 'mine2', name: 'Mine — Niveau 2', seed: 202, danger: 35, upTo: 'mine1', downTo: 'mine3',
+    nodes: [{ type: 'gold', n: 6 }, { type: 'emerald', n: 6 }], mobs: [{ type: 'bat', n: 6 }, { type: 'golem', n: 5 }] }),
+  mine3: makeMineLevel({ id: 'mine3', name: 'Mine — Niveau 3', seed: 303, danger: 50, upTo: 'mine2', downTo: null,
+    nodes: [{ type: 'ruby', n: 5 }, { type: 'diamond', n: 5 }], mobs: [{ type: 'diamondgolem', n: 3 }] }),
+  hole: null, // {tx, ty} du puits d'entree en surface, pose par installSurface()
+  buildAll() { this.mine1.build(); this.mine2.build(); this.mine3.build(); },
+  // Entree de la mine : un puits ('minehole') dans les Mines Profondes, en
+  // surface. Tuile libre deterministe (ni solide, ni noeud, ni chemin),
+  // cherchee dans un carre fixe : la carte de surface n'est pas modifiee
+  // autrement (aucun noeud ni spawn ajoute, les comptes du harnais ne
+  // bougent pas).
+  installSurface() {
+    if (this.hole) return;
+    for (let ty = 73; ty <= 76; ty++) for (let tx = 50; tx <= 60; tx++) {
+      if (WorldMap.solid[ty * WorldMap.W + tx]) continue;
+      if (WorldMap.tiles[ty * WorldMap.W + tx] === G.PATH) continue;
+      if (WorldMap.nodes.some(n => n.tx === tx && n.ty === ty)) continue;
+      this.hole = { tx, ty };
+      WorldMap.props.push({ type: 'minehole', tx, ty, x: (tx + .5) * TILE, y: (ty + .5) * TILE, to: 'mine1' });
+      WorldMap.solid[ty * WorldMap.W + tx] = 1;
+      return;
+    }
+  },
+  // Arrivee en surface quand on remonte du niveau 1 : premiere tuile libre
+  // voisine du puits (sud, nord, est, ouest), sinon le centre du puits.
+  surfaceArrival() {
+    const h = this.hole;
+    if (!h) return { x: 31 * TILE, y: 26.5 * TILE };
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const tx = h.tx + dx, ty = h.ty + dy;
+      if (tx > 0 && ty > 0 && tx < WorldMap.W && ty < WorldMap.H && !WorldMap.solid[ty * WorldMap.W + tx])
+        return { x: (tx + .5) * TILE, y: (ty + .5) * TILE };
+    }
+    return { x: (h.tx + .5) * TILE, y: (h.ty + .5) * TILE };
+  },
+};
+
+// Carte par id : 'surface' -> WorldMap, sinon le niveau de mine.
+function mapFor(id) { return id === 'surface' ? WorldMap : (MineMaps[id] || WorldMap); }
+// Carte ou se trouve le joueur en ce moment.
+function curMap() { return mapFor(Game.state ? (Game.state.map || 'surface') : 'surface'); }
+</script>
+<script>
 // Acteur mobile générique (joueur, bot, monstre).
 class Actor {
   constructor(x, y, speed) {
-    Object.assign(this, { x, y, speed, path: [], dir: 1, moving: false, walk: 0, swing: 0, cd: 0 });
+    Object.assign(this, { x, y, speed, path: [], dir: 1, moving: false, walk: 0, swing: 0, cd: 0, map: 'surface' });
   }
+  // La carte de l'acteur (surface par defaut) : collisions et chemins se
+  // lisent sur SA carte, jamais sur celle du joueur.
+  curMap() { return mapFor(this.map || 'surface'); }
   moveBy(dx, dy) {
-    const r = 9;
-    const free = (x, y) => !WorldMap.isSolidPx(x - r, y - 4) && !WorldMap.isSolidPx(x + r, y - 4) && !WorldMap.isSolidPx(x - r, y + 8) && !WorldMap.isSolidPx(x + r, y + 8);
+    const r = 9, M = this.curMap();
+    const free = (x, y) => !M.isSolidPx(x - r, y - 4) && !M.isSolidPx(x + r, y - 4) && !M.isSolidPx(x - r, y + 8) && !M.isSolidPx(x + r, y + 8);
     const stuck = !free(this.x, this.y);
     if (stuck || free(this.x + dx, this.y)) this.x += dx;
     if (stuck || free(this.x, this.y + dy)) this.y += dy;
@@ -1014,7 +1680,7 @@ class Actor {
     else { this.x += (p.x - this.x) / d * step; this.y += (p.y - this.y) / d * step; }
     return true;
   }
-  goTo(x, y) { this.path = WorldMap.findPath(this.x, this.y, x, y) || []; }
+  goTo(x, y) { this.path = this.curMap().findPath(this.x, this.y, x, y) || []; }
   animate(dt) {
     if (this.moving) this.walk += dt * 10;
     this.swing = Math.max(0, this.swing - dt * 3);
@@ -1025,18 +1691,23 @@ class Mob extends Actor {
   constructor(sp) {
     const d = MOBS[sp.type];
     super((sp.tx + .5) * TILE, (sp.ty + .5) * TILE, d.boss ? 70 : 85);
-    Object.assign(this, { kind: 'mob', type: sp.type, def: d, home: { x: this.x, y: this.y }, hp: d.hp, alive: true, t: rand(0, 3), target: null, flash: 0 });
+    Object.assign(this, { kind: 'mob', type: sp.type, def: d, map: sp.map || 'surface', home: { x: this.x, y: this.y }, hp: d.hp, alive: true, t: rand(0, 3), target: null, flash: 0, enraged: false });
   }
   update(dt) {
     this.animate(dt); this.flash = Math.max(0, this.flash - dt);
-    if (!this.alive) { this.t -= dt; if (this.t <= 0) { Object.assign(this, { alive: true, hp: this.def.hp, x: this.home.x, y: this.home.y, target: null }); } return; }
+    // Enrage : particules rouges périodiques autour du boss.
+    if (this.enraged && this.alive) {
+      this._enrageFx = (this._enrageFx || 0) - dt;
+      if (this._enrageFx <= 0) { this._enrageFx = 0.5; if (typeof FX !== 'undefined') FX.burst(this.x, this.y - 40 * this.def.size, ['#ff3b1a', '#ff7a1a'], 4, 50); }
+    }
+    if (!this.alive) { this.t -= dt; if (this.t <= 0) { Object.assign(this, { alive: true, hp: this.def.hp, x: this.home.x, y: this.home.y, target: null, enraged: false }); if (this.def.boss && typeof sfxSafe === 'function') sfxSafe('roar'); } return; }
     this.moving = false;
     const tg = this.target;
     if (tg) {
-      if (dist(this, this.home) > 330 || (tg.isPlayer && tg.hp <= 0)) { this.target = null; this.hp = this.def.hp; return; }
+      if (dist(this, this.home) > 330 || (tg.isPlayer && tg.hp <= 0)) { this.target = null; this.hp = this.def.hp; this.enraged = false; return; }
       const reach = 34 + 14 * this.def.size, d = dist(this, tg);
       if (d > reach) { this.moveBy((tg.x - this.x) / d * this.speed * dt, (tg.y - this.y) / d * this.speed * dt); this.moving = true; }
-      else if (this.cd <= 0) { this.cd = 1.5; this.swing = 1; if (tg.isPlayer) Game.hurtPlayer(this); }
+      else if (this.cd <= 0) { this.cd = this.enraged ? 1.0 : 1.5; this.swing = 1; if (tg.isPlayer) Game.hurtPlayer(this); }
       return;
     }
     this.t -= dt;
@@ -1051,8 +1722,15 @@ class Mob extends Actor {
 <script>
 // Joueurs simulés. Pour le multijoueur : remplacer BotManager par un NetManager (WebSocket)
 // qui remplit la même liste `actors` avec { x, y, name, cosmetics, gear, ... }.
+// Bots hostiles (v4.5) : gardent leur poste dans les zones dangereuses et
+// attaquent le joueur à vue. Liste séparée de `actors` (les 10 bots neutres)
+// : ils n'ont ni métier, ni commerce, ni répliques, et le compte des bots
+// neutres reste à 10.
+const HOSTILE_AGGRO = 200; // ~5 tuiles : rayon d'aggro à vue
+const HOSTILE_LEASH = 330; // ~8 tuiles : au-delà, le bot lâche prise et retourne à son poste
 const BotManager = {
   actors: [],
+  hostiles: [],
   lines: ['gz !', 'qqn vend du fer ?', 'lvl up enfin', 'ce loup m\'a eu', 'joli dragonnet', 'on fait la crypte ?', 'je farm le cuivre', 'salut', 'trop beau ce skin', 'encore 2 niveaux'],
   // Lignes anglaises (même ordre, même ton) : choisies selon la langue courante.
   lines_en: EN_NAMES.botLines,
@@ -1072,19 +1750,99 @@ const BotManager = {
     this.actors = defs.map(([name, job, cosmetics], i) => {
       let p = { x: (28 + i % 5) * TILE, y: 25 * TILE };
       if (job === 'wood') { const n = pick(WorldMap.nodes.filter(n => n.type === 'tree')); if (n) p = { x: n.x, y: 16.5 * TILE }; }
-      if (job === 'mining') p = { x: (41 + i % 2) * TILE, y: 25 * TILE };
-      if (job === 'deep') p = { x: 40 * TILE, y: 53 * TILE };
-      if (job === 'combat') p = { x: (30 + i % 3) * TILE, y: 35 * TILE };
+      if (job === 'mining') p = { x: (66 + i % 2) * TILE, y: 25 * TILE };
+      if (job === 'deep') p = { x: 60 * TILE, y: 73 * TILE };
+      if (job === 'combat') p = { x: (30 + i % 3) * TILE, y: 48 * TILE };
       const b = new Actor(p.x, p.y, rand(95, 130));
       return Object.assign(b, { kind: 'bot', name, job, cosmetics, t: rand(0, 2), task: null, say: null, sayT: 0, origin: { ...p },
+        duel: false, duelHp: null, duelMax: 0, duelAtk: 0,
+        gear: { weapon: pick(['sword1', 'sword2', 'sword3']), body: pick(['armor1', 'armor2', null]), head: pick(['helm1', null]) } });
+    });
+    // Bots hostiles : [nom, niveau, tuile x, tuile y, cosmétiques].
+    // Mines Profondes (2), Cimes Gelées (1, nord-ouest — loin du Roi des
+    // Glaces, au nord, pour ne pas interrompre son combat, hors de la
+    // route Crypte -> Forêt Sombre qui passe bien au sud des Cimes, et
+    // loin de la Mine de Roc-Gris comme du sentier de glisse : un poste
+    // au sud-est des Cimes (ex 77,13) tombait dans le rayon d'aggro
+    // des filons de cuivre du nord de la mine et interrompait le minage,
+    // et un poste au nord (ex 54,3) collait au premier sentier de neige
+    // (y1) : le duel qu'il déclenchait bloquait la glissade),
+    // Antre de Némésis (1, niveau 50, coin nord-ouest de la zone —
+    // le plus loin possible du boss 99 dans cette petite zone).
+    const hostileDefs = [
+      ['RôdeurSombre', 15, 30, 75, { skin: 'skin_shadow', aura: 'aura_shadow' }],
+      ['GardeOmbre', 20, 60, 85, { skin: 'skin_obsidian', aura: 'aura_void' }],
+      ['ChasseurGivre', 25, 54, 10, { skin: 'skin_frost', aura: 'aura_frost' }],
+      ['SentinelleNémésis', 50, 96, 55, { skin: 'skin_shadow', aura: 'aura_void', pet: 'pet_wisp' }],
+    ];
+    this.hostiles = hostileDefs.map(([name, lvl, tx, ty, cosmetics]) => {
+      // Poste sur une tuile libre (un nœud peut occuper la tuile voulue) :
+      // on cherche la tuile libre la plus proche, de façon déterministe.
+      const free = (x, y) => x > 0 && y > 0 && x < WorldMap.W && y < WorldMap.H && !WorldMap.solid[y * WorldMap.W + x];
+      let px = tx, py = ty;
+      if (!free(px, py)) {
+        outer: for (let r = 1; r < 10; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          if (free(tx + dx, ty + dy)) { px = tx + dx; py = ty + dy; break outer; }
+        }
+      }
+      const p = { x: (px + .5) * TILE, y: (py + .5) * TILE };
+      const b = new Actor(p.x, p.y, rand(95, 130));
+      return Object.assign(b, { kind: 'bot', name, job: 'hostile', lvl, cosmetics, t: 0, task: null, say: null, sayT: 0, origin: { ...p },
+        duel: false, duelHp: null, duelMax: 0, duelAtk: 0, aggroCd: 0,
         gear: { weapon: pick(['sword1', 'sword2', 'sword3']), body: pick(['armor1', 'armor2', null]), head: pick(['helm1', null]) } });
     });
   },
+  // Bot hostile : agg ro à vue, poursuite, duel au contact, leash + retour
+  // au poste. En duel, il reste sur place : le combat est géré par
+  // Game.runAction (comme un duel classique).
+  updateHostile(b, dt) {
+    b.animate(dt);
+    // Grace de 30 s apres un duel : sans elle, le joueur qui vient de
+    // gagner se fait re-dueller aussitot (il est toujours dans le rayon
+    // d'aggro) et reste bloque en boucle de duels sans jamais avancer sur
+    // sa route — constate en harnais v4.5 : 11 700 frames sur 12 000
+    // passees en duel contre ChasseurGivre sur la route de la Foret Sombre.
+    // La transition duel -> plus de duel couvre toutes les fins de duel
+    // (victoire, K.O., leash via endDuel).
+    if (b._wasDuel && !b.duel) b.aggroCd = 30;
+    b._wasDuel = b.duel;
+    if (b.aggroCd > 0) b.aggroCd -= dt;
+    // Bots hostiles : surface uniquement. Un joueur dans la mine (autre
+    // espace, autres coordonnees) ne doit jamais etre aggro.
+    if (!Game.state || Game.state.map !== 'surface') { b.moving = false; return; }
+    const p = Game.player, dP = dist(b, p), dHome = dist(b, b.origin);
+    if (b.duel) {
+      if (dP > HOSTILE_LEASH || dHome > HOSTILE_LEASH) { Game.endDuel(b); b.goTo(b.origin.x, b.origin.y); }
+      b.moving = false;
+      return;
+    }
+    if (dHome > HOSTILE_LEASH) {
+      // Poursuite trop loin du poste : retour, sans attaquer.
+      if (!b.path.length) b.goTo(b.origin.x, b.origin.y);
+      b.moving = b.followPath(dt);
+      return;
+    }
+    if (b.aggroCd <= 0 && dP <= HOSTILE_AGGRO && p.hp > 0) {
+      if (dP <= 64) { Game.startDuel(b); return; }
+      b.repath = (b.repath || 0) - dt;
+      if (b.repath <= 0) { b.repath = .4; b.goTo(p.x, p.y); }
+      b.moving = b.followPath(dt);
+      return;
+    }
+    if (dHome > 24) {
+      if (!b.path.length) b.goTo(b.origin.x, b.origin.y);
+      b.moving = b.followPath(dt);
+    } else { b.moving = false; b.path = []; }
+  },
   update(dt) {
+    for (const b of this.hostiles) this.updateHostile(b, dt);
     for (const b of this.actors) {
       b.animate(dt);
       b.sayT -= dt;
       if (b.sayT <= 0) { b.sayT = rand(7, 22); if (b.say) b.say = null; else if (Math.random() < .55) { b.say = pick(I18N.lang === 'en' ? this.lines_en : this.lines); b.sayT = 3; } }
+      // En duel, le bot reste sur place et se bat : ni marche, ni récolte.
+      if (b.duel) { b.moving = false; continue; }
       b.moving = b.followPath(dt);
       if (b.moving) continue;
       b.t -= dt;
@@ -1106,7 +1864,7 @@ const BotManager = {
       if (b.job === 'wood') pool = WorldMap.nodes.filter(n => n.alive && (n.type === 'tree' || n.type === 'darkwood'));
       if (b.job === 'mining') pool = WorldMap.nodes.filter(n => n.alive && (n.type === 'copper' || n.type === 'obsidian'));
       if (b.job === 'deep') pool = WorldMap.nodes.filter(n => n.alive && n.type === 'obsidian');
-      if (b.job === 'combat') pool = Game.mobs.filter(m => m.alive && (m.type === 'slime' || m.type === 'shadow') && !m.target);
+      if (b.job === 'combat') pool = (Game.mobsByMap && Game.mobsByMap.surface ? Game.mobsByMap.surface : Game.mobs).filter(m => m.alive && (m.type === 'slime' || m.type === 'shadow') && !m.target);
       if (pool.length) {
         pool.sort((a, c) => dist(b, a) - dist(b, c));
         const n = pool[randi(0, Math.min(3, pool.length - 1))];
@@ -1123,11 +1881,11 @@ const BotManager = {
 // Logique de jeu : état, XP, inventaire, récolte, forge, combat, quêtes. Aucun dessin ici.
 const xpFor = lvl => Math.round(55 * Math.pow(lvl - 1, 1.75));
 const Game = {
-  state: null, player: null, mobs: [], action: null, keys: {},
+  state: null, player: null, mobs: [], action: null, keys: {}, botTarget: null, lastTool: 'sword', statuses: [],
   fresh() {
-    return { x: 31 * TILE, y: 26.5 * TILE, hp: 100, gold: 25, gems: 600,
-      xp: { wood: 0, mining: 0, combat: 0, smith: 0 }, inv: { potion: 3 },
-      gear: { weapon: null, body: null, head: null }, owned: [], cosmetics: {}, quest: 0, qn: 0, lastDaily: null };
+    return { x: 31 * TILE, y: 26.5 * TILE, hp: 100, hunger: 100, gold: 25, gems: 600, map: 'surface',
+      xp: { wood: 0, mining: 0, combat: 0, smith: 0, fishing: 0, cooking: 0 }, inv: { potion: 3 },
+      gear: { weapon: null, body: null, head: null, axe: null, pick: null, rod: null }, owned: [], cosmetics: {}, rareDrops: [], quest: 0, qn: 0, lastDaily: null, muted: false, achievements: [], harvests: 0 };
   },
   // Une sauvegarde corrompue ou trafiquée ne doit jamais casser le jeu :
   // chaque champ est validé, le reste reprend la valeur par défaut.
@@ -1137,20 +1895,30 @@ const Game = {
     const out = { ...f };
     out.gold = num(s.gold, f.gold);
     out.gems = num(s.gems, f.gems);
-    out.x = Number.isFinite(s.x) ? Math.min(Math.max(s.x, TILE), (WorldMap.W - 1) * TILE) : f.x;
-    out.y = Number.isFinite(s.y) ? Math.min(Math.max(s.y, TILE), (WorldMap.H - 1) * TILE) : f.y;
+    // Carte courante (v4.7, mine) : id inconnu ou absent -> surface. Une
+    // vieille sauvegarde (sans `map`) charge au village, en surface.
+    out.map = MINE_IDS.includes(s.map) ? s.map : 'surface';
+    const M = mapFor(out.map);
+    out.x = Number.isFinite(s.x) ? Math.min(Math.max(s.x, TILE), (M.W - 1) * TILE) : f.x;
+    out.y = Number.isFinite(s.y) ? Math.min(Math.max(s.y, TILE), (M.H - 1) * TILE) : f.y;
+    if (out.map !== 'surface' && (!Number.isFinite(s.x) || !Number.isFinite(s.y))) { out.x = f.x; out.y = f.y; out.map = 'surface'; }
     out.hp = Number.isFinite(s.hp) ? s.hp : f.hp;
+    out.hunger = Number.isFinite(s.hunger) ? Math.min(100, Math.max(0, s.hunger)) : 100;
     out.xp = {};
     for (const k of Object.keys(SKILLS)) out.xp[k] = num(s.xp && s.xp[k], 0);
     out.inv = {};
     if (s.inv && typeof s.inv === 'object') for (const [k, v] of Object.entries(s.inv))
       if (ITEMS[k] && Number.isFinite(v) && v > 0) out.inv[k] = Math.floor(v);
-    out.gear = { weapon: null, body: null, head: null };
-    if (s.gear && typeof s.gear === 'object') for (const slot of ['weapon', 'body', 'head']) {
+    out.gear = { weapon: null, body: null, head: null, axe: null, pick: null, rod: null };
+    if (s.gear && typeof s.gear === 'object') for (const slot of ['weapon', 'body', 'head', 'axe', 'pick', 'rod']) {
       const id = s.gear[slot];
       if (id && ITEMS[id] && ITEMS[id].type === 'equip' && ITEMS[id].slot === slot) out.gear[slot] = id;
     }
     out.owned = Array.isArray(s.owned) ? s.owned.filter(id => COSMETICS[id]) : [];
+    // Drops rares déjà obtenus (v4.6) : liste dédiée, jamais déduite de
+    // l'inventaire — vendre l'arme ensuite n'efface pas la Collection.
+    // Une vieille sauvegarde (sans le champ) démarre avec une liste vide.
+    out.rareDrops = Array.isArray(s.rareDrops) ? s.rareDrops.filter(id => isRareDrop(id)) : [];
     out.cosmetics = {};
     if (s.cosmetics && typeof s.cosmetics === 'object') for (const [slot, id] of Object.entries(s.cosmetics))
       if (COSMETICS[id] && COSMETICS[id].slot === slot) out.cosmetics[slot] = id;
@@ -1158,6 +1926,13 @@ const Game = {
     const q = QUESTS[out.quest];
     out.qn = q && Number.isInteger(s.qn) ? Math.min(Math.max(s.qn, 0), q.n - 1) : 0;
     out.lastDaily = typeof s.lastDaily === 'string' ? s.lastDaily : null;
+    // Succès (v4.6) : ids inconnus jetés (vieille sauvegarde ou id retiré),
+    // compteur de récoltes validé comme les autres nombres.
+    out.achievements = Array.isArray(s.achievements) ? s.achievements.filter(id => ACHIEVEMENTS.some(a => a.id === id)) : [];
+    out.harvests = num(s.harvests, 0);
+    // Son : muet = true seulement si la sauvegarde le dit explicitement ;
+    // defaut = son active (une sauvegarde corrompue ne coupe pas le son).
+    out.muted = s.muted === true;
     return out;
   },
   async init() {
@@ -1166,8 +1941,19 @@ const Game = {
     this.state = this.sanitize(saved);
     this.state.hp = Math.min(Math.max(this.state.hp, 1), this.maxHp());
     WorldMap.build();
-    this.mobs = WorldMap.mobSpawns.map(s => new Mob(s));
+    MineMaps.buildAll();
+    MineMaps.installSurface();
+    // Monstres par carte : chaque carte garde SA liste, pour qu'un monstre
+    // tue en surface ne ressuscite pas juste parce qu'on est alle dans la
+    // mine et revenu (seule la carte courante tourne, via Game.mobs).
+    this.mobsByMap = { surface: WorldMap.mobSpawns.map(s => new Mob(s)) };
+    this.mobs = this.mobsByMap.surface;
     this.player = Object.assign(new Actor(this.state.x, this.state.y, 175), { kind: 'player', isPlayer: true });
+    this.player.baseSpeed = this.player.speed;
+    // Reprise d'une sauvegarde en mine : on rouvre sa carte, a sa position.
+    if (this.state.map !== 'surface') this.switchMap(this.state.map, this.state.x, this.state.y, { silent: true });
+    else this.player.map = 'surface';
+    this.statuses = [];
     Object.defineProperty(this.player, 'hp', { get: () => this.state.hp });
     WorldMap.setGate(this.level('combat') >= 10);
     BotManager.init();
@@ -1176,6 +1962,95 @@ const Game = {
     if (this.resetting) return;
     this.state.x = this.player.x; this.state.y = this.player.y;
     SaveService.save(this.state);
+  },
+  // ---- Statuts de combat (v4.5, runtime seulement, jamais persistés) ----
+  // Même type = rafraîchit la durée, ne s'empile pas.
+  applyStatus(type, opts = {}) {
+    const def = STATUS_DEFS[type];
+    if (!def) return;
+    const dps = opts.dps !== undefined ? opts.dps : def.dps;
+    const dur = opts.dur !== undefined ? opts.dur : def.dur;
+    const cur = this.statuses.find(s => s.type === type);
+    if (cur) { cur.dps = dps; cur.left = dur; cur.dur = dur; return; }
+    this.statuses.push({ type, dps, left: dur, dur, color: opts.color || def.color });
+  },
+  hasStatus(type) { return this.statuses.some(s => s.type === type); },
+  tickStatuses(dt) {
+    if (!this.statuses.length) return;
+    for (const s of this.statuses) {
+      if (s.dps > 0) this.state.hp -= s.dps * dt;
+      s.left -= dt;
+    }
+    this.statuses = this.statuses.filter(s => s.left > 0);
+    if (this.state.hp <= 0) this.knockOut();
+  },
+  // ---- Mine souterraine (v4.7) : changement de carte ----
+  // switchMap() : change la carte, repositionne le joueur, reconstruit
+  // Game.mobs depuis la liste de CETTE carte (conservee entre les visites),
+  // rebatit la minimap et persiste. `silent` = reprise de sauvegarde.
+  switchMap(id, x, y, opts = {}) {
+    const M = mapFor(id);
+    const mapId = M === WorldMap ? 'surface' : id;
+    if (!this.mobsByMap) this.mobsByMap = { surface: [] };
+    if (!this.mobsByMap[mapId]) this.mobsByMap[mapId] = M.mobSpawns.map(s => new Mob(s));
+    this.mobs = this.mobsByMap[mapId];
+    this.state.map = mapId;
+    this.player.x = x; this.player.y = y; this.player.map = mapId; this.player.path = [];
+    this.action = null; this._lastZone = null;
+    if (typeof Renderer !== 'undefined' && Renderer.buildMinimap) Renderer.buildMinimap(M);
+    if (!opts.silent) this.persist();
+    Bus.emit('change');
+  },
+  // Descente dans la mine : barriere Minage (10 / 30 / 50), comme la porte
+  // de la Crypte (Combat 10). Arrivee juste sous l'echelle du haut.
+  enterMine(level) {
+    const req = MINE_LEVEL_REQ[level];
+    if (req === undefined) return false;
+    if (this.level('mining') < req) { Bus.emit('toast', t('mine_need', { n: req })); return false; }
+    const M = mapFor(level);
+    this.switchMap(level, M.arriveDown.x, M.arriveDown.y);
+    return true;
+  },
+  // Remontee : `to` = carte de destination ('surface', 'mine1', 'mine2').
+  // Arrivee juste au-dessus de l'echelle du bas, ou a cote du puits en surface.
+  goUp(to) {
+    if (to === 'surface') {
+      const a = MineMaps.surfaceArrival();
+      this.switchMap('surface', a.x, a.y);
+      return true;
+    }
+    const M = mapFor(to);
+    if (!M.arriveUp) return false;
+    this.switchMap(to, M.arriveUp.x, M.arriveUp.y);
+    return true;
+  },
+  // K.O. : réveil au village, PV pleins, statuts purgés, monstres et duels
+  // réinitialisés. Un seul endroit, utilisé par le combat, la faim et les statuts.
+  knockOut() {
+    const s = this.state, p = this.player;
+    s.hp = this.maxHp(); s.map = 'surface'; p.map = 'surface'; p.x = 31 * TILE; p.y = 26.5 * TILE; p.path = []; this.action = null;
+    this.statuses = [];
+    // Retour en surface : on reprend la liste des monstres de surface.
+    if (this.mobsByMap && this.mobsByMap.surface) this.mobs = this.mobsByMap.surface;
+    if (typeof Renderer !== 'undefined' && Renderer.buildMinimap) Renderer.buildMinimap(WorldMap);
+    this._lastZone = null;
+    this.mobs.forEach(o => { if (o.target === p) { o.target = null; o.hp = o.def.hp; } });
+    [...BotManager.actors, ...BotManager.hostiles].forEach(b => { if (b.duel) { b.duel = false; b.duelHp = null; } });
+    Bus.emit('toast', t('ko'));
+  },
+  // Enrage du Roi des Glaces : à 50 % de vie, dégâts x1,5 et attaques
+  // plus rapides (géré dans Mob.update). Une seule fois par vie.
+  maybeEnrage(m) {
+    if (!m || m.type !== 'frostking' || m.enraged || !m.alive || m.hp <= 0) return;
+    if (m.hp > m.def.hp * 0.5) return;
+    m.enraged = true;
+    Bus.emit('toast', t('frostking_enrage'));
+  },
+  groundAt(x, y) {
+    const M = curMap();
+    const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    if (tx < 0 || ty < 0 || tx >= M.W || ty >= M.H) return -1;
+    return M.tiles[ty * M.W + tx];
   },
   // Bonus de connexion quotidien : +150 gemmes, une fois par jour calendaire.
   dailyBonus() {
@@ -1189,8 +2064,37 @@ const Game = {
   },
   level(sk) { let l = 1; while (l < 99 && this.state.xp[sk] >= xpFor(l + 1)) l++; return l; },
   maxHp() { return 100 + (this.level('combat') - 1) * 16; },
-  atk() { return 5 + this.level('combat') * 2 + (ITEMS[this.state.gear.weapon]?.atk || 0); },
+  // Bonus de dégâts du meilleur pack possédé (tous les items du pack) :
+  // pas de cumul, seul le plus gros s'applique.
+  packDmg() {
+    let best = { pct: 0, packId: null };
+    for (const p of THEME_PACKS) {
+      if (!p.dmgPct) continue;
+      if (p.items.every(id => Shop.owns(id)) && p.dmgPct > best.pct) best = { pct: p.dmgPct, packId: p.id };
+    }
+    return best;
+  },
+  atk() { return Math.round((5 + this.level('combat') * 2 + (ITEMS[this.state.gear.weapon]?.atk || 0)) * (1 + this.packDmg().pct / 100)); },
   def() { return (ITEMS[this.state.gear.body]?.def || 0) + (ITEMS[this.state.gear.head]?.def || 0); },
+  // Bonus de vitesse de récolte de l'outil équipé : la hache sert au
+  // bûcheronnage, la pioche au minage, la canne à pêche à la pêche.
+  // Mains nues = aucun bonus (taux actuel).
+  toolBonus(skill) {
+    const slot = skill === 'wood' ? 'axe' : skill === 'mining' ? 'pick' : skill === 'fishing' ? 'rod' : null;
+    if (!slot) return 0;
+    const id = this.state.gear[slot];
+    return (id && ITEMS[id] && ITEMS[id].speed) || 0;
+  },
+  // Outil à montrer selon la cible de l'action : hache pour le bois,
+  // pioche pour le minage, canne à pêche pour la pêche, épée pour le combat.
+  // Sans outil équipé -> épée.
+  toolFor(t) {
+    if (!t || !t.def || !t.def.skill) return 'sword';
+    if (t.def.skill === 'wood') return this.state.gear.axe ? 'axe' : 'sword';
+    if (t.def.skill === 'mining') return this.state.gear.pick ? 'pick' : 'sword';
+    if (t.def.skill === 'fishing') return this.state.gear.rod ? 'rod' : 'sword';
+    return 'sword';
+  },
   addXp(sk, n) {
     const before = this.level(sk);
     this.state.xp[sk] += n;
@@ -1198,6 +2102,7 @@ const Game = {
     FX.text(p.x, p.y - 78, `+${n} XP ${skillShort(sk)}`, SKILLS[sk].color);
     const after = this.level(sk);
     if (after > before) {
+      if (typeof sfxSafe === 'function') sfxSafe('levelup');
       FX.levelUp(p, this.state.cosmetics.levelfx);
       if (sk === 'combat') this.state.hp = this.maxHp();
       const unlocked = [
@@ -1205,6 +2110,7 @@ const Game = {
         ...RECIPES.filter(r => sk === 'smith' && r.lvl > before && r.lvl <= after).map(r => itemName(r.out)),
       ];
       Bus.emit('levelup', { sk, lvl: after, unlocked });
+      if (after >= 99) this.unlock('level_99');
       if (sk === 'combat' && after >= 10 && !WorldMap.gate.open) { WorldMap.setGate(true); Bus.emit('toast', t('gate_open')); }
       this.quest('level:' + sk, after, true);
     }
@@ -1215,6 +2121,24 @@ const Game = {
     this.quest('get:' + id, n);
     Bus.emit('change');
   },
+  // ---- Succès (v4.6) ----
+  // unlock() est le seul endroit qui accorde des gemmes de succès : il
+  // vérifie que l'id existe et n'est pas déjà débloqué, donc un
+  // déclenchement répété ne paie jamais deux fois.
+  unlock(id) {
+    const a = ACHIEVEMENTS.find(x => x.id === id);
+    if (!a) return false;
+    const s = this.state;
+    if (!Array.isArray(s.achievements)) s.achievements = [];
+    if (s.achievements.includes(id)) return false;
+    s.achievements.push(id);
+    s.gems += a.gems;
+    Bus.emit('toast', t('achievement_toast', { name: achievementName(id), n: a.gems }));
+    this.persist(); Bus.emit('change');
+    return true;
+  },
+  // Or possédé : vérifié après chaque gain d'or (quête, combat, vente).
+  checkGold() { if (this.state.gold >= 1000000) this.unlock('millionaire'); },
   take(id, n = 1) {
     const i = this.state.inv; i[id] -= n; if (i[id] <= 0) delete i[id];
     Bus.emit('change');
@@ -1225,6 +2149,10 @@ const Game = {
     s.qn = absolute ? n : s.qn + n;
     if (s.qn >= q.n) {
       s.gold += q.gold; s.quest++; s.qn = 0;
+      if (s.quest >= 10) this.unlock('quests_10');
+      if (s.quest >= QUESTS.length) this.unlock('quests_20');
+      this.checkGold();
+      if (typeof sfxSafe === 'function') sfxSafe('coin');
       Bus.emit('toast', t('quest_done_toast', { n: q.gold }));
       if (s.quest >= QUESTS.length) {
         Bus.emit('toast', t('legend_toast'));
@@ -1243,6 +2171,35 @@ const Game = {
       if (this.state.inv[id] || Object.values(this.state.gear).includes(id)) this.quest(q.ev);
     }
   },
+  // Drops rares des boss (v4.6) : un tirage indépendant par entrée de
+  // `m.def.rare` (~10 % chacune). Une arme va à l'inventaire, un cosmétique
+  // à la Garde-robe (possédé + équipé, comme un achat en boutique). Chaque
+  // drop obtenu est noté une fois pour toutes dans `state.rareDrops`
+  // (Collection du profil) : vendre l'arme ensuite ne l'efface pas.
+  // Renvoie la liste des ids obtenus (vide si rien ne tombe).
+  rollRareDrops(m) {
+    const granted = [];
+    const rare = (m.def && m.def.rare) || [];
+    for (const r of rare) {
+      if (Math.random() >= (r.chance || 0)) continue;
+      const id = r.item;
+      // Un id présent dans les deux espaces de noms (ex. 'frostcrown' :
+      // item ressource garanti + skin rare) est ici le cosmétique.
+      if (COSMETICS[id]) {
+        if (!Shop.owns(id)) this.state.owned.push(id);
+        Shop.equip(id);
+      } else if (ITEMS[id]) {
+        this.give(id);
+      } else continue;
+      if (!this.state.rareDrops.includes(id)) this.state.rareDrops.push(id);
+      // Un drop rare de boss débloque aussi le succès « Premier drop rare ».
+      if (typeof this.unlock === 'function') this.unlock('first_rare');
+      FX.text(m.x, m.y - 55 * m.def.size - 72 - granted.length * 22, `DROP RARE : ${rareDropName(id)}`, '#ffb02e', 20);
+      Bus.emit('toast', t('rare_drop_toast', { name: rareDropName(id) }));
+      granted.push(id);
+    }
+    return granted;
+  },
   equip(id) {
     const it = ITEMS[id];
     if (!it || it.type !== 'equip' || !this.state.inv[id]) return;
@@ -1250,6 +2207,10 @@ const Game = {
     this.take(id);
     if (g[slot]) this.give(g[slot]);
     g[slot] = id;
+    if (slot === 'axe') this.lastTool = 'axe';
+    else if (slot === 'pick') this.lastTool = 'pick';
+    else if (slot === 'rod') this.lastTool = 'rod';
+    else if (slot === 'weapon') this.lastTool = 'sword';
     this.quest('equip:' + slot);
     this.persist(); Bus.emit('change');
   },
@@ -1258,12 +2219,34 @@ const Game = {
     this.give(g[slot]); g[slot] = null; this.persist(); Bus.emit('change');
   },
   use(id) {
+    const it = ITEMS[id];
     if (!this.state.inv[id]) return Bus.emit('toast', t('no_more'));
-    if (this.state.hp >= this.maxHp()) return Bus.emit('toast', t('hp_full'));
+    // Objet non consommable (jamais de bouton « utiliser » dessus, mais
+    // on ne laisse pas un appel direct produire des PV NaN).
+    if (!it || (it.heal === undefined && it.hunger === undefined)) return;
+    const hpFull = this.state.hp >= this.maxHp();
+    const hungerFull = (this.state.hunger ?? 100) >= 100;
+    // Aliment (hunger, avec ou sans heal) : utilisable si la faim n'est pas
+    // pleine ou si les PV ne sont pas au max. Une potion pure (heal sans
+    // hunger) garde l'ancien comportement : refusée à PV pleins.
+    if (it.hunger !== undefined) {
+      if (hungerFull && hpFull) return Bus.emit('toast', t('hunger_full'));
+      this.take(id);
+      this.unlock('first_meal');
+      if (typeof sfxSafe === 'function') sfxSafe('eat');
+      this.state.hunger = Math.min(100, (this.state.hunger ?? 100) + it.hunger);
+      if (it.heal) this.state.hp = Math.min(this.maxHp(), this.state.hp + it.heal);
+      FX.heal(this.player.x, this.player.y - 30);
+      FX.text(this.player.x, this.player.y - 60, `+${it.hunger} ${t('hunger_label')}`, '#f5a83d');
+      if (it.heal) FX.text(this.player.x, this.player.y - 84, `+${it.heal} ${t('hp_short')}`, '#6dff8b');
+      return;
+    }
+    if (hpFull) return Bus.emit('toast', t('hp_full'));
     this.take(id);
-    this.state.hp = Math.min(this.maxHp(), this.state.hp + ITEMS[id].heal);
+    if (typeof sfxSafe === 'function') sfxSafe('eat');
+    this.state.hp = Math.min(this.maxHp(), this.state.hp + it.heal);
     FX.heal(this.player.x, this.player.y - 30);
-    FX.text(this.player.x, this.player.y - 60, `+${ITEMS[id].heal} ${t('hp_short')}`, '#6dff8b');
+    FX.text(this.player.x, this.player.y - 60, `+${it.heal} ${t('hp_short')}`, '#6dff8b');
   },
   craft(r) {
     if (!r) return;
@@ -1271,30 +2254,153 @@ const Game = {
     if (!Object.entries(r.in).every(([k, n]) => (this.state.inv[k] || 0) >= n)) return;
     Object.entries(r.in).forEach(([k, n]) => this.take(k, n));
     this.give(r.out);
+    if (typeof sfxSafe === 'function') sfxSafe('forge');
     this.addXp('smith', r.xp);
     this.quest('craft:' + r.out);
     FX.burst(this.player.x, this.player.y - 30, ['#ffd257', '#ff7a1a'], 24);
     Bus.emit('toast', t('crafted', { name: itemName(r.out) }));
     this.persist();
   },
+  // ---- Cuisine (v4.6) : cuisson au feu de camp du village. ----
+  // Risque de rater : 10 % au niveau 1, 0 % dès le niveau 15, linéaire
+  // entre les deux. Un raté consume le cru sans rien donner.
+  cookFailChance() {
+    const l = this.level('cooking');
+    return l >= 15 ? 0 : 0.10 * (15 - l) / 14;
+  },
+  cook(id) {
+    const r = COOK_RECIPES.find(r => r.out === id);
+    if (!r) return;
+    if (!this.state.inv[r.in]) return Bus.emit('toast', t('no_more'));
+    this.take(r.in);
+    if (Math.random() < this.cookFailChance()) {
+      Bus.emit('toast', t('cook_burnt'));
+      this.persist();
+      return;
+    }
+    this.give(r.out);
+    this.unlock('first_cook');
+    this.addXp('cooking', r.xp);
+    Bus.emit('toast', t('cooked', { name: itemName(r.out) }));
+    this.persist();
+  },
   sell(id) {
     if (!this.state.inv[id]) return;
-    this.take(id); this.state.gold += ITEMS[id].sell; this.persist(); Bus.emit('change');
+    this.take(id); this.state.gold += ITEMS[id].sell; this.checkGold(); this.persist(); Bus.emit('change');
+    if (typeof sfxSafe === 'function') sfxSafe('coin');
   },
   buyPotion() {
     if (this.state.gold < 30) return Bus.emit('toast', t('need_gold'));
     this.state.gold -= 30; this.give('potion'); this.persist();
   },
-  // Clic / tap dans le monde (coordonnées bornées à la carte).
+  // Niveau requis pour acheter (ou forger) un équipement : celui de sa
+  // recette à la forge (1 si l'objet n'a pas de recette).
+  reqLvl(id) { const r = RECIPES.find(r => r.out === id); return r ? r.lvl : 1; },
+  // Achat d'un équipement chez Mira : 2x le prix de revente (comme chez un
+  // marchand). Le niveau de Forge requis est celui de la recette : un
+  // joueur ne peut pas acheter un équipement des niveaux supérieurs.
+  // Si l'emplacement est vide, l'objet est équipé aussitôt (jamais de
+  // remplacement d'un meilleur équipement).
+  buyEquip(id) {
+    const it = ITEMS[id];
+    if (!it || it.type !== 'equip' || !['axe', 'pick', 'weapon', 'head', 'body'].includes(it.slot)) return;
+    const req = this.reqLvl(id);
+    if (this.level('smith') < req) return Bus.emit('toast', t('forge_level_req', { n: req }));
+    const price = it.sell * 2;
+    if (this.state.gold < price) return Bus.emit('toast', t('bot_no_gold', { n: price }));
+    this.state.gold -= price; this.give(id);
+    if (!this.state.gear[it.slot]) { this.equip(id); Bus.emit('toast', t('toast_equipped', { name: itemName(id) })); }
+    this.persist();
+  },
+  buyTool(id) { return this.buyEquip(id); },
+  // ---- Interaction avec les bots (autres joueurs) ----
+  // Ce qu'un bot vend, selon son métier. Prix d'achat = 2x le prix de
+  // revente (comme chez un marchand), minimum 5 or. Stock illimité.
+  botStock(b) {
+    const byJob = { wood: ['wood', 'oak'], mining: ['copper', 'iron'], combat: ['gel', 'fur'], wander: ['potion', 'gel'], deep: ['obsidian', 'essence'] };
+    return byJob[b.job] || ['wood', 'copper'];
+  },
+  botBuyPrice(id) { return Math.max(5, (ITEMS[id] ? ITEMS[id].sell : 0) * 2); },
+  startDuel(b) {
+    if (!b) return;
+    // Un seul duel à la fois : un duel en cours contre un autre bot est interrompu.
+    if (this.action && this.action.t && this.action.t.kind === 'bot' && this.action.t !== b) this.endDuel(this.action.t);
+    // Bot hostile : stats calibrées sur SON niveau, pas celui du joueur —
+    // sinon un niveau 1 ne se ferait jamais battre dans une zone dangereuse.
+    const lvl = b.job === 'hostile' ? b.lvl : this.level('combat');
+    b.duel = true;
+    b.duelMax = Math.round(120 + lvl * 18);
+    b.duelHp = b.duelMax;
+    b.duelAtk = Math.round(8 + lvl * 2.2);
+    b.cd = 0; b.path = [];
+    this.action = { t: b, time: 0, repath: 0, duel: true };
+    this.lastTool = 'sword';
+    Bus.emit('toast', t('bot_duel_start', { name: b.name }));
+    this.persist(); Bus.emit('change');
+  },
+  endDuel(b) {
+    if (!b) return;
+    b.duel = false; b.duelHp = null;
+    if (this.action && this.action.t === b) { this.action = null; this.player.path = []; }
+  },
+  attackBot(b) {
+    const p = this.player; p.cd = .85; p.swing = 1;
+    if (typeof sfxSafe === 'function') sfxSafe('swing');
+    const crit = Math.random() < .1;
+    if (crit) this.unlock('first_crit');
+    const dmg = Math.round(this.atk() * rand(.85, 1.15) * (crit ? 2 : 1));
+    b.duelHp -= dmg;
+    FX.text(b.x, b.y - 100, crit ? `${dmg} !` : `${dmg}`, crit ? '#ffe14d' : '#fff', crit ? 26 : 19);
+    if (crit) FX.crit(b.x, b.y - 30, this.state.cosmetics.critfx);
+    if (b.duelHp <= 0) {
+      b.duel = false; b.duelHp = null;
+      // Récompense calibrée sur le niveau du bot hostile, sinon du joueur.
+      const lv = b.job === 'hostile' ? b.lvl : this.level('combat');
+      const g = randi(40, 90) + lv * 5;
+      this.state.gold += g;
+      this.checkGold();
+      if (typeof sfxSafe === 'function') sfxSafe('coin');
+      FX.text(b.x, b.y - 124, t('gain_gold', { n: g }), '#ffd257');
+      FX.burst(b.x, b.y - 25, ['#fff', '#ffd257'], 28);
+      this.addXp('combat', 120);
+      this.action = null;
+      Bus.emit('toast', t('bot_duel_win', { name: b.name, n: g }));
+      b.say = pick(I18N.lang === 'en' ? BotManager.lines_en : BotManager.lines); b.sayT = 4;
+      b.goTo(b.origin.x, b.origin.y);
+      this.persist();
+    }
+  },
+  // Clic / tap dans le monde (coordonnées bornées à la carte courante).
   interactAt(wx, wy) {
-    wx = Math.min(Math.max(wx, TILE), (WorldMap.W - 1) * TILE);
-    wy = Math.min(Math.max(wy, TILE), (WorldMap.H - 1) * TILE);
+    const M = curMap();
+    wx = Math.min(Math.max(wx, TILE), (M.W - 1) * TILE);
+    wy = Math.min(Math.max(wy, TILE), (M.H - 1) * TILE);
     const hit = (o, rx, up, down) => Math.abs(wx - o.x) < rx && wy > o.y - up && wy < o.y + down;
-    let t = this.mobs.find(m => m.alive && hit(m, 28 * m.def.size, 65 * m.def.size, 22));
-    if (!t) t = WorldMap.npcs.find(n => hit(n, 26, 75, 22));
-    if (!t) t = WorldMap.props.find(p => p.type === 'anvil' && hit(p, 30, 55, 24));
-    if (!t) t = WorldMap.nodes.filter(n => n.alive && hit(n, 25, n.def.kind === 'tree' ? 95 : 45, 20)).sort((a, b) => b.y - a.y)[0];
+    // Un tap sur le tronc (bas du sprite, 30 px au-dessus de la base) vise
+    // le noeud même si un monstre est collé à côté : sans ça, le monstre
+    // voisin vole le tap et le joueur reste bloqué en combat sans jamais
+    // récolter (quêtes 15-16 dans les Cimes / le Marais, très denses en
+    // monstres). Les monstres ne peuvent pas être dans cette zone : la
+    // tuile du noeud est solide, leur centre reste à ~29 px ou plus.
+    let t = M.nodes.filter(n => n.alive && hit(n, 25, 30, 20)).sort((a, b) => b.y - a.y)[0];
+    if (!t) t = this.mobs.find(m => m.alive && hit(m, 28 * m.def.size, 65 * m.def.size, 22));
+    if (!t) t = M.npcs.find(n => hit(n, 26, 75, 22));
+    if (!t) t = M.props.find(p => (p.type === 'anvil' || p.type === 'campfire' || p.type === 'minehole' || p.type === 'ladderUp' || p.type === 'ladderDown') && hit(p, 30, 55, 24));
+    if (!t) t = M.nodes.filter(n => n.alive && hit(n, 25, n.def.kind === 'tree' ? 95 : 45, 20)).sort((a, b) => b.y - a.y)[0];
+    // Bots en dernier : un clic sur un arbre ou un monstre ne doit jamais
+    // être volé par un bot qui passe à côté (quêtes, anti-vol). En mine,
+    // les bots (surface uniquement) ne sont pas cliquables.
+    if (!t && this.state.map === 'surface') t = BotManager.actors.find(b => hit(b, 24, 70, 22));
+    if (!t && this.state.map === 'surface') t = BotManager.hostiles.find(b => hit(b, 24, 70, 22));
+    const prev = this.action && this.action.t;
+    // Un tap sur le bot qu'on duel déjà ne coupe pas le duel.
+    if (t && t.kind === 'bot' && t.duel && prev === t) return;
+    if (prev && prev.kind === 'bot' && prev !== t) this.endDuel(prev);
+    // Bot hostile : un clic engage le duel directement (pas de menu
+    // Parler / Échanger : il attaque à vue, on ne commerce pas avec lui).
+    if (t && t.kind === 'bot' && t.job === 'hostile' && !t.duel) { this.startDuel(t); return; }
     this.action = t ? { t, time: 0, repath: 0 } : null;
+    if (t) this.lastTool = this.toolFor(t);
     this.player.goTo(t ? t.x : wx, t ? t.y : wy);
     if (!t) FX.ping(wx, wy);
   },
@@ -1302,18 +2408,61 @@ const Game = {
     const p = this.player, k = this.keys;
     this.hurtFlash = Math.max(0, (this.hurtFlash || 0) - dt);
     p.animate(dt);
+    this.tickStatuses(dt);
+    // Vitesse : gel x0,5, neige x1,3 (multiplicateurs cumulés).
+    const frozen = this.hasStatus('freeze');
+    const ground = this.groundAt(p.x, p.y);
+    const onSnow = ground === G.SNOW;
+    p.speed = (p.baseSpeed || 175) * (frozen ? 0.5 : 1) * (onSnow ? 1.3 : 1);
+    // Marais : rester dessus empoisonne (rafraîchi tant qu'on y est ;
+    // le statut expire de lui-même après avoir quitté le marais).
+    if (ground === G.MARSH) this.applyStatus('poison');
     let dx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0);
     let dy = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
     if (dx || dy) {
-      const l = Math.hypot(dx, dy); p.path = []; this.action = null;
+      const l = Math.hypot(dx, dy); p.path = [];
+      if (this.action && this.action.t && this.action.t.kind === 'bot') this.endDuel(this.action.t);
+      this.action = null;
       p.moveBy(dx / l * p.speed * dt, dy / l * p.speed * dt); p.moving = true;
-    } else p.moving = p.followPath(dt);
+      // Glissade : sur la neige, la direction est mémorisée pour glisser
+      // encore ~0,35 s après avoir relâché les touches.
+      if (onSnow) { this._slideDir = { x: dx / l, y: dy / l }; this._slideT = 0.35; }
+    } else {
+      p.moving = p.followPath(dt);
+      if (!p.moving && onSnow && this._slideT > 0 && !this.action && this._slideDir) {
+        p.moveBy(this._slideDir.x * p.speed * 0.55 * dt, this._slideDir.y * p.speed * 0.55 * dt);
+        p.moving = true; this._slideT -= dt;
+      } else if (!p.moving) this._slideT = 0;
+    }
     this.runAction(dt);
     for (const m of this.mobs) m.update(dt);
-    for (const n of WorldMap.nodes) if (!n.alive) { n.t -= dt; if (n.t <= 0) n.alive = true; }
+    for (const n of curMap().nodes) if (!n.alive) { n.t -= dt; if (n.t <= 0) n.alive = true; }
     BotManager.update(dt);
     if (this.state.hp > this.maxHp() * .5) this._lowHp = false;
-    if (!this.mobs.some(m => m.alive && m.target === p)) this.state.hp = Math.min(this.maxHp(), this.state.hp + dt * 2.5);
+    // Faim : -0.09 / seconde (jauge pleine = environ 18 min de jeu actif).
+    // Le drapeau d'avertissement se réarme dès que la faim remonte au-dessus de 10.
+    this.state.hunger = Math.max(0, (this.state.hunger ?? 100) - dt * 0.09);
+    if (this.state.hunger > 10) this._hungerWarn = false;
+    if (this.state.hunger <= 0) {
+      // Affamé : pas de régénération, les PV baissent de 0.5 / seconde.
+      this.state.hp -= dt * 0.5;
+      if (!this._hungerWarn) { this._hungerWarn = true; Bus.emit('toast', t('hunger_empty')); }
+      if (this.state.hp <= 0) {
+        // K.O. de faim : même réveil au village qu'un K.O. en combat.
+        this.knockOut();
+      }
+    } else if (!this.mobs.some(m => m.alive && m.target === p)) this.state.hp = Math.min(this.maxHp(), this.state.hp + dt * 2.5);
+    // Avertissement de zone dangereuse (v4.5) : toast + panneau, une fois
+    // par entrée dans la zone (pas à chaque frame). Les deux rectangles
+    // de l'Antre de Némésis partagent la même clé : passer de l'un à
+    // l'autre ne redéclenche pas l'avertissement.
+    const z = curMap().zoneAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+    if (z && z.danger && this._lastZone !== z.key) {
+      this.dangerZone = z;
+      Bus.emit('toast', t('danger_zone_toast', { zone: zoneName(z), n: z.danger }));
+      Bus.emit('open', 'danger');
+    }
+    this._lastZone = z ? z.key : null;
   },
   runAction(dt) {
     const a = this.action, p = this.player; if (!a) return;
@@ -1329,19 +2478,55 @@ const Game = {
       if (p.cd <= 0) this.attack(t);
       return;
     }
+    if (t.kind === 'bot') {
+      // Duel : combat comme contre un monstre, le bot riposte.
+      if (a.duel) {
+        if (!t.duel || t.duelHp <= 0) { this.action = null; return; }
+        if (d > 64) {
+          a.repath -= dt;
+          if (a.repath <= 0) { a.repath = .4; p.goTo(t.x, t.y); if (!p.path.length) p.path = [{ x: t.x, y: t.y }]; }
+          return;
+        }
+        p.path = []; p.moving = false; p.dir = t.x > p.x ? 1 : -1;
+        if (p.cd <= 0) this.attackBot(t);
+        if (t.cd <= 0 && t.duelHp > 0) { t.cd = 1.2; t.swing = 1; this.hurtPlayer({ def: { atk: t.duelAtk } }); }
+        return;
+      }
+      // Marche jusqu'au bot (il bouge : on le suit comme un monstre),
+      // puis on ouvre son menu Parler / Échanger / Duel.
+      if (d > 64) {
+        a.repath -= dt;
+        if (a.repath <= 0) { a.repath = .4; p.goTo(t.x, t.y); if (!p.path.length) p.path = [{ x: t.x, y: t.y }]; }
+        return;
+      }
+      p.path = []; p.moving = false; p.dir = t.x > p.x ? 1 : -1;
+      this.action = null; this.botTarget = t;
+      Bus.emit('open', 'bot');
+      return;
+    }
     if (p.path.length) return;
     if (d > TILE * 1.9) { this.action = null; return; }
     p.dir = t.x > p.x ? 1 : -1;
-    if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.id === 'guide' || t.type === 'anvil') { this.action = null; Bus.emit('open', t.id || 'forge'); return; }
+    if (t.id === 'elder' || t.id === 'merchant' || t.id === 'ranger' || t.id === 'guide' || t.type === 'anvil' || t.type === 'campfire') { this.action = null; Bus.emit('open', t.type === 'campfire' ? 'cooking' : (t.id || 'forge')); return; }
+    // Mine souterraine (v4.7) : puits et echelles, comme l'enclume et le
+    // feu de camp ci-dessus (marche jusqu'a la prop, puis action).
+    if (t.type === 'minehole') { this.action = null; this.enterMine('mine1'); return; }
+    if (t.type === 'ladderDown') { this.action = null; this.enterMine(t.to); return; }
+    if (t.type === 'ladderUp') { this.action = null; this.goUp(t.to); return; }
     if (!t.alive) { this.action = null; return; }
     const def = t.def, lv = this.level(def.skill);
     if (lv < def.lvl) { this.action = null; return Bus.emit('toast', I18N.t('node_req', { node: nodeName(t.type), skill: skillName(def.skill), lvl: def.lvl, cur: lv })); }
-    a.time += dt * (1 + (lv - 1) * .025);
+    a.time += dt * (1 + (lv - 1) * .025) * (1 + this.toolBonus(def.skill));
     if (p.swing <= 0) { p.swing = 1; FX.burst(t.x, t.y - 30, [def.color], 5); }
     a.chip = (a.chip || 0) + dt; // copeaux / éclats continus pendant la récolte
     if (a.chip > .35) { a.chip = 0; FX.burst(t.x, t.y - 30, [def.color], 4, 60); }
     if (a.time >= def.time) {
       a.time = 0; this.give(def.item); this.addXp(def.skill, def.xp);
+      this.state.harvests = (this.state.harvests || 0) + 1;
+      if (def.skill === 'fishing') this.unlock('first_fish');
+      if (this.state.harvests >= 100) this.unlock('harvest_100');
+      // Peche : plouf a chaque prise (poisson ou saumon).
+      if (def.skill === 'fishing' && typeof sfxSafe === 'function') sfxSafe('splash');
       FX.text(p.x, p.y - 100, `+1 ${itemName(def.item)}`, '#fff');
       if (Math.random() < .4) { t.alive = false; t.t = def.respawn; this.action = null; }
       this.persist();
@@ -1349,40 +2534,54 @@ const Game = {
   },
   attack(m) {
     const p = this.player; p.cd = .85; p.swing = 1;
-    const crit = Math.random() < .15;
+    if (typeof sfxSafe === 'function') sfxSafe('swing');
+    const crit = Math.random() < .1;
+    if (crit) this.unlock('first_crit');
     const dmg = Math.round(this.atk() * rand(.85, 1.15) * (crit ? 2 : 1));
     m.hp -= dmg; m.flash = .15; m.target = p;
+    this.maybeEnrage(m);
     const top = m.y - 55 * m.def.size;
     FX.text(m.x, top, crit ? `${dmg} !` : `${dmg}`, crit ? '#ffe14d' : '#fff', crit ? 26 : 19);
     if (crit) FX.crit(m.x, m.y - 30, this.state.cosmetics.critfx);
     if (m.hp <= 0) {
       m.alive = false; m.t = m.def.respawn; m.target = null; this.action = null;
       const g = randi(...m.def.gold); this.state.gold += g;
+      this.checkGold();
+      if (typeof sfxSafe === 'function') sfxSafe('coin');
       FX.text(m.x, top - 24, t('gain_gold', { n: g }), '#ffd257');
-      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${itemName(id)}`, ITEMS[id].color); } });
+      // Gemmes de boss (v4.5) : seul Némésis (lvl 99) en donne (champ
+      // `gems` dans MOBS, comme le bonus quotidien `state.gems += 150`).
+      if (m.def.gems) { this.state.gems += m.def.gems; FX.text(m.x, top - 48 - m.def.drops.length * 22, `+${m.def.gems} ${t('gems_word')}`, '#b36bff'); }
+      m.def.drops.forEach(([id, ch], i) => { if (Math.random() < ch) { if (ch <= 0.25) this.unlock('first_rare'); this.give(id); FX.text(m.x, top - 48 - i * 22, `+1 ${itemName(id)}`, ITEMS[id].color); } });
+      // Drops rares du boss (v4.6) : tirage ~10 % par entrée de `rare`.
+      if (m.def.rare) this.rollRareDrops(m);
       FX.burst(m.x, m.y - 25, ['#fff', '#ffd257'], 28);
+      if (m.def.boss) this.unlock('first_boss');
+      if (m.type === 'nemesis') this.unlock('nemesis_slayer');
       this.quest('kill:' + m.type); this.addXp('combat', m.def.xp);
       // enchaîne sur le prochain monstre du même type à proximité
       const next = this.mobs.filter(o => o.alive && o.type === m.type && dist(o, p) < 190).sort((x, y) => dist(x, p) - dist(y, p))[0];
-      if (next && !m.def.boss) this.action = { t: next, time: 0, repath: 0 };
+      if (next && !m.def.boss) { this.action = { t: next, time: 0, repath: 0 }; this.lastTool = 'sword'; }
       this.persist();
     }
   },
   hurtPlayer(m) {
-    const dmg = Math.max(1, Math.round(m.def.atk * rand(.8, 1.2) - this.def()));
+    // Boss enragé : dégâts x1,5.
+    const atk = (m.def.atk || 0) * (m.enraged ? 1.5 : 1);
+    const dmg = Math.max(1, Math.round(atk * rand(.8, 1.2) - this.def()));
     const s = this.state, p = this.player; s.hp -= dmg;
     this.hurtFlash = .4; // vignette rouge + visage rougi (Renderer)
     FX.text(p.x, p.y - 65, `-${dmg}`, '#ff5d5d');
+    // Statut du monstre (chance) : hydre -> poison, loup d'ombre /
+    // tréant -> saignement, Roi des Glaces -> gel.
+    const st = m.def.status;
+    if (st && Math.random() < (st.chance || 0)) this.applyStatus(st.type, { dps: st.dps, dur: st.dur });
     if (s.hp < this.maxHp() * .3 && !this._lowHp) {
       this._lowHp = true;
       Bus.emit('toast', (s.inv.potion || s.inv.elixir) ? t('low_hp_potion') : t('low_hp_shop'));
     }
-    if (!this.action && !p.path.length && !p.moving) this.action = { t: m, time: 0, repath: 0 };
-    if (s.hp <= 0) {
-      s.hp = this.maxHp(); p.x = 31 * TILE; p.y = 26.5 * TILE; p.path = []; this.action = null;
-      this.mobs.forEach(o => { if (o.target === p) { o.target = null; o.hp = o.def.hp; } });
-      Bus.emit('toast', t('ko'));
-    }
+    if (!this.action && !p.path.length && !p.moving) { this.action = { t: m, time: 0, repath: 0 }; this.lastTool = 'sword'; }
+    if (s.hp <= 0) this.knockOut();
   },
 };
 </script>
@@ -1422,7 +2621,7 @@ function drawAura(c, id, t, front) {
   c.globalAlpha = 1;
 }
 function drawCharacter(c, o) {
-  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1, hurt = 0, npc = null } = o;
+  const { gear = {}, cosmetics = {}, t = 0, walk = 0, moving = false, swing = 0, dir = 1, hurt = 0, npc = null, tool = 'sword' } = o;
   const skin = COSMETICS[cosmetics.skin]?.look;
   const L = skin || {
     body: ITEMS[gear.body]?.color || o.shirt || '#4a6fa5', trim: '#3b2f25',
@@ -1515,14 +2714,48 @@ function drawCharacter(c, o) {
       c.beginPath(); c.moveTo(ex - 2.5, -46.5); c.lineTo(ex + 2.5, -41.5); c.moveTo(ex + 2.5, -46.5); c.lineTo(ex - 2.5, -41.5); c.stroke();
     }
   }
+  // Outil visible : épée, hache, pioche ou canne à pêche, dans la couleur
+  // de l'objet équipé du slot. Sans outil dans le slot demandé, repli sur
+  // l'épée si équipée.
+  let toolKind = tool, toolColor = null;
+  if (toolKind === 'axe') toolColor = ITEMS[gear.axe]?.color || null;
+  else if (toolKind === 'pick') toolColor = ITEMS[gear.pick]?.color || null;
+  else if (toolKind === 'rod') toolColor = ITEMS[gear.rod]?.color || null;
+  else toolColor = L.weapon || null;
+  if (!toolColor && toolKind !== 'sword') { toolKind = 'sword'; toolColor = L.weapon || null; }
   c.save(); c.translate(13, -27); c.rotate(swing ? -1.6 + (1 - swing) * 2.9 : .35 + s * .25);
-  if (L.weapon) {
+  if (toolColor) {
+    // Poignée commune aux trois outils.
     c.fillStyle = '#4a3222'; c.fillRect(-2, -10, 4, 14);
-    c.fillStyle = L.trim; c.fillRect(-8, -13, 16, 4);
-    c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
-    c.fillStyle = L.weapon; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(-4, -13); c.lineTo(-4, -42); c.lineTo(0, -50); c.lineTo(4, -42); c.lineTo(4, -13); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-2, -40, 2, 24);
+    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1;
+    if (toolKind === 'axe') {
+      // Manche + tête en éventail d'un côté.
+      c.fillStyle = '#4a3222'; c.fillRect(-2, -36, 4, 26);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.fillStyle = toolColor;
+      c.beginPath(); c.moveTo(2, -38); c.lineTo(20, -34); c.lineTo(22, -18); c.lineTo(2, -20); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(4, -34, 3, 12);
+    } else if (toolKind === 'pick') {
+      // Manche + tête en croissant à deux pointes.
+      c.fillStyle = '#4a3222'; c.fillRect(-2, -36, 4, 26);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.fillStyle = toolColor;
+      c.beginPath(); c.moveTo(-18, -24); c.quadraticCurveTo(0, -48, 18, -24); c.lineTo(13, -19); c.quadraticCurveTo(0, -38, -13, -19); c.closePath(); c.fill(); c.stroke();
+    } else if (toolKind === 'rod') {
+      // Canne à pêche : long manche fin + ligne courbe + bouchon.
+      c.fillStyle = '#4a3222'; c.fillRect(-2, -52, 4, 42);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.strokeStyle = toolColor; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(0, -52); c.quadraticCurveTo(14, -46, 12, -28); c.stroke();
+      c.fillStyle = '#ff5d5d'; c.beginPath(); c.arc(12, -25, 3, 0, 7); c.fill();
+    } else {
+      // Épée : lame actuelle, inchangée.
+      c.fillStyle = L.trim; c.fillRect(-8, -13, 16, 4);
+      c.fillStyle = '#ffd257'; c.fillRect(-2, -13, 4, 4);
+      c.fillStyle = toolColor;
+      c.beginPath(); c.moveTo(-4, -13); c.lineTo(-4, -42); c.lineTo(0, -50); c.lineTo(4, -42); c.lineTo(4, -13); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(-2, -40, 2, 24);
+    }
   }
   c.fillStyle = '#f1c39b'; c.beginPath(); c.arc(0, 0, 5.5, 0, 7); c.fill();
   c.restore(); c.restore();
@@ -1628,6 +2861,10 @@ const FX = {
 // Aucun asset externe : tout est dessiné en canvas, en carrés et aplats.
 const Renderer = {
   cv: null, c: null, w: 0, h: 0, zoom: 1, cam: null, t: 0, pets: new Map(), mini: null,
+  // Bande visible du jeu : entre le HUD (haut) et la hotbar / le dock (bas).
+  // La caméra y centre le joueur, pour qu'aux bords de la carte il reste
+  // visible au lieu d'être caché derrière les panneaux.
+  viewTop: 0, viewBottom: 0, vc: 0, _measureT: 0,
   init(cv) {
     this.cv = cv; this.c = cv.getContext('2d');
     this.c.imageSmoothingEnabled = false;
@@ -1636,16 +2873,48 @@ const Renderer = {
       this.w = cv.clientWidth; this.h = cv.clientHeight;
       cv.width = this.w * d; cv.height = this.h * d; this.c.setTransform(d, 0, 0, d, 0, 0);
       this.zoom = this.w < 600 ? .85 : 1.1;
+      this.vc = this.h / 2; this.viewTop = 0; this.viewBottom = this.h;
     };
     new ResizeObserver(rs).observe(cv); rs();
     this.cam = { x: Game.player.x, y: Game.player.y };
-    this.mini = document.createElement('canvas');
-    this.mini.width = WorldMap.W * 2; this.mini.height = WorldMap.H * 2;
-    const m = this.mini.getContext('2d');
-    for (let y = 0; y < WorldMap.H; y++) for (let x = 0; x < WorldMap.W; x++) { m.fillStyle = GROUND_COLORS[WorldMap.tiles[y * WorldMap.W + x]]; m.fillRect(x * 2, y * 2, 2, 2); }
+    this.measureView();
+    this.buildMinimap(curMap());
   },
-  toS(x, y) { return [(x - this.cam.x) * this.zoom + this.w / 2, (y - this.cam.y) * ISO_Y * this.zoom + this.h / 2]; },
-  toW(sx, sy) { return [(sx - this.w / 2) / this.zoom + this.cam.x, (sy - this.h / 2) / (ISO_Y * this.zoom) + this.cam.y]; },
+  // (Re)construit la minimap pre-rendue pour une carte donnee : appelee a
+  // l'init et a chaque changement de carte (surface <-> mine).
+  buildMinimap(map) {
+    this.mini = document.createElement('canvas');
+    this.mini.width = map.W * 2; this.mini.height = map.H * 2;
+    const m = this.mini.getContext('2d');
+    for (let y = 0; y < map.H; y++) for (let x = 0; x < map.W; x++) { m.fillStyle = GROUND_COLORS[map.tiles[y * map.W + x]]; m.fillRect(x * 2, y * 2, 2, 2); }
+  },
+  _rect(sel) {
+    try {
+      if (typeof document === 'undefined' || !document.querySelector) return null;
+      const el = document.querySelector(sel);
+      if (!el || !el.getBoundingClientRect) return null;
+      const b = el.getBoundingClientRect();
+      if (!b) return null;
+      const top = b.top || 0;
+      const bottom = (b.bottom !== undefined && b.bottom !== null) ? b.bottom : top + (b.height || 0);
+      return { top, bottom };
+    } catch (e) { return null; }
+  },
+  // Mesure la bande visible depuis le DOM réel (HUD, quête, minimap en haut ;
+  // hotbar, dock en bas). Si la mesure est incohérente (harnais, DOM absent),
+  // on retombe sur tout l'écran : la caméra se comporte alors comme avant.
+  measureView() {
+    let top = 0, bottom = this.h, ok = true;
+    for (const s of ['#hud-star', '#quest', '#map']) { const b = this._rect(s); if (!b) { ok = false; break; } top = Math.max(top, b.bottom); }
+    if (ok) for (const s of ['#hotbar', '#dock']) { const b = this._rect(s); if (!b) { ok = false; break; } bottom = Math.min(bottom, b.top); }
+    // Bande trop petite ou mesure incohérente (harnais, DOM absent) : tout
+    // l'écran, la caméra se comporte alors exactement comme avant.
+    if (!ok || bottom - top < 136) { this.viewTop = 0; this.viewBottom = this.h; this.vc = this.h / 2; return; }
+    this.viewTop = top + 8; this.viewBottom = bottom - 8;
+    this.vc = (this.viewTop + this.viewBottom) / 2;
+  },
+  toS(x, y) { return [(x - this.cam.x) * this.zoom + this.w / 2, (y - this.cam.y) * ISO_Y * this.zoom + this.vc]; },
+  toW(sx, sy) { return [(sx - this.w / 2) / this.zoom + this.cam.x, (sy - this.vc) / (ISO_Y * this.zoom) + this.cam.y]; },
   updatePet(owner, dt) {
     if (!owner.cos.pet) return null;
     let p = this.pets.get(owner.ref);
@@ -1660,26 +2929,39 @@ const Renderer = {
   frame(dt) {
     const { c, w, h } = this, P = Game.player, z = this.zoom;
     this.t += dt;
+    // La bande visible bouge (minimap agrandie, quête plus longue...) : on
+    // la remesure deux fois par seconde, pas à chaque frame.
+    this._measureT -= dt;
+    if (this._measureT <= 0) { this._measureT = .5; this.measureView(); }
     const k = 1 - Math.exp(-6 * dt);
     this.cam.x += (P.x - this.cam.x) * k; this.cam.y += (P.y - this.cam.y) * k;
-    // Caméra bornée à la carte : jamais de vide hors-carte à l'écran.
-    const hw = this.w / 2 / z, hh = this.h / 2 / (ISO_Y * z), mw = WorldMap.W * TILE, mh = WorldMap.H * TILE;
+    // Caméra bornée à la carte : jamais de vide hors-carte dans la bande
+    // visible. En vertical, les limites suivent la bande (HUD en haut,
+    // hotbar / dock en bas) : aux bords de la carte, le joueur apparaît au
+    // bord de la bande, visible, au lieu d'être caché derrière les panneaux.
+    const hw = this.w / 2 / z, hh = this.h / 2 / (ISO_Y * z), mw = curMap().W * TILE, mh = curMap().H * TILE;
     this.cam.x = mw > hw * 2 ? Math.min(Math.max(this.cam.x, hw), mw - hw) : mw / 2;
-    this.cam.y = mh > hh * 2 ? Math.min(Math.max(this.cam.y, hh), mh - hh) : mh / 2;
+    const topLim = (this.vc - this.viewTop) / (ISO_Y * z), botLim = mh - (this.viewBottom - this.vc) / (ISO_Y * z);
+    this.cam.y = botLim > topLim ? Math.min(Math.max(this.cam.y, topLim), botLim) : mh / 2;
     c.fillStyle = '#1b2a1c'; c.fillRect(0, 0, w, h);
+    const M = curMap();
     const [x0, y0] = this.toW(0, 0), [x1, y1] = this.toW(w, h), th = TILE * ISO_Y * z, tw = TILE * z;
-    for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(WorldMap.H - 1, Math.floor(y1 / TILE)); ty++)
-      for (let tx = Math.max(0, Math.floor(x0 / TILE)); tx <= Math.min(WorldMap.W - 1, Math.floor(x1 / TILE)); tx++) {
-        const g = WorldMap.tiles[ty * WorldMap.W + tx], [sx, sy] = this.toS(tx * TILE, ty * TILE);
+    for (let ty = Math.max(0, Math.floor(y0 / TILE)); ty <= Math.min(M.H - 1, Math.floor(y1 / TILE)); ty++)
+      for (let tx = Math.max(0, Math.floor(x0 / TILE)); tx <= Math.min(M.W - 1, Math.floor(x1 / TILE)); tx++) {
+        const g = M.tiles[ty * M.W + tx], [sx, sy] = this.toS(tx * TILE, ty * TILE);
         this.ground(g, sx, sy, tw, th, tx, ty);
       }
     const list = [], vis = o => o.x > x0 - 180 && o.x < x1 + 180 && o.y > y0 - 80 && o.y < y1 + 260;
-    for (const p of WorldMap.props) if (vis(p)) list.push({ y: p.y, f: () => this.prop(p) });
-    for (const n of WorldMap.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
-    for (const n of WorldMap.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
+    for (const p of M.props) if (vis(p)) list.push({ y: p.y, f: () => this.prop(p) });
+    for (const n of M.nodes) if (vis(n)) list.push({ y: n.y, f: () => this.node(n) });
+    for (const n of M.npcs) if (vis(n)) list.push({ y: n.y, f: () => this.npc(n) });
     for (const m of Game.mobs) if (m.alive && vis(m)) list.push({ y: m.y, f: () => this.mob(m) });
+    // Bots : surface uniquement (leurs coordonnees sont celles de la
+    // surface ; en mine, on ne les dessine pas).
+    const onSurface = Game.state.map === 'surface';
     const chars = [{ ref: P, cos: Game.state.cosmetics, gear: Game.state.gear, name: t('char_name'), me: true },
-      ...BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name }))];
+      ...(onSurface ? BotManager.actors.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: b.name })) : []),
+      ...(onSurface ? BotManager.hostiles.map(b => ({ ref: b, cos: b.cosmetics, gear: b.gear, name: this.botDisplayName(b) })) : [])];
     for (const ch of chars) {
       const a = ch.ref, pet = this.updatePet(ch, dt);
       if (ch.cos.trail && a.moving && Math.random() < dt * 28) FX.trail(a.x, a.y, ch.cos.trail);
@@ -1687,9 +2969,20 @@ const Renderer = {
       if (pet) list.push({ y: pet.y, f: () => this.at(pet.x, pet.y, () => drawPet(c, ch.cos.pet, this.t, pet.dir, pet.moving)) });
       if (vis(a)) list.push({ y: a.y, f: () => this.character(ch) });
     }
-    if (!WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
+    if (onSurface && !WorldMap.gate.open) list.push({ y: WorldMap.gate.y + 30, f: () => this.gateDraw() });
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     FX.draw(c, (x, y) => this.toS(x, y), z);
+    // Eclairage de la mine (v4.7) : sous terre, il fait sombre, sauf un
+    // halo de torche autour du joueur (degrade radial, jamais d'erreur :
+    // createRadialGradient est supporte par le stub du harnais).
+    if (!onSurface) {
+      const [psx, psy] = this.toS(P.x, P.y);
+      const g = c.createRadialGradient(psx, psy, 40, psx, psy, 340);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(.55, 'rgba(0,0,0,.28)');
+      g.addColorStop(1, 'rgba(0,0,0,.78)');
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }
     // Vignette rouge : coup reçu (flash) ou PV faibles (pulsation).
     const hpPct = Game.state.hp / Game.maxHp();
     const hurtA = Math.max(Game.hurtFlash > 0 ? Game.hurtFlash / .4 * .5 : 0, hpPct < .3 ? .13 + .07 * Math.sin(this.t * 6) : 0);
@@ -1790,12 +3083,17 @@ const Renderer = {
     const c = this.c; c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(-w / 2 - 1, y - 1, w + 2, 8);
     c.fillStyle = color; c.fillRect(-w / 2, y, w * Math.max(0, pct), 6);
   },
+  // Nom affiché d'un bot : les bots hostiles montrent leur niveau
+  // (« RôdeurSombre · niv. 15 »), les bots neutres juste leur nom.
+  botDisplayName(b) { return b.job === 'hostile' ? `${b.name} · ${t('mob_level', { lvl: b.lvl })}` : b.name; },
   character(ch) {
     const a = ch.ref, c = this.c;
     this.at(a.x, a.y, () => {
-      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir, hurt: ch.me ? Game.hurtFlash : 0 });
+      drawCharacter(c, { gear: ch.gear, cosmetics: ch.cos, t: this.t + a.speed, walk: a.walk, moving: a.moving, swing: a.swing, dir: a.dir, hurt: ch.me ? Game.hurtFlash : 0, tool: ch.me ? Game.lastTool : undefined });
       this.label(ch.name, -88, ch.me ? '#ffe9a6' : '#d5e4ff');
       if (ch.me && Game.state.hp < Game.maxHp()) this.bar(-84, Game.state.hp / Game.maxHp(), 40, '#55d66b');
+      // Duel contre un bot : sa barre de vie s'affiche au-dessus de son nom.
+      if (a.duel && a.duelHp != null && a.duelMax > 0) this.bar(-102, a.duelHp / a.duelMax, 44, '#e5483d');
       if (a.say) {
         c.font = '600 12px "Alegreya Sans", system-ui'; const bw = c.measureText(a.say).width + 16;
         c.fillStyle = '#fffdf2'; c.beginPath(); c.roundRect(-bw / 2, -126, bw, 23, 9); c.fill();
@@ -1860,10 +3158,24 @@ const Renderer = {
           } else if (n.type === 'oak') {
             blob(sw - 20, -50, 25, '#6f8f2e', '#a3a832'); blob(sw + 20, -52, 25, '#6f8f2e', '#a3a832'); blob(sw, -76, 30, '#7fae3f', '#b8c44a');
             c.fillStyle = '#8a6a2f'; c.fillRect(sw - 16, -38, 4, 4); c.fillRect(sw + 12, -44, 4, 4); c.fillRect(sw + 2, -60, 4, 4);
+          } else if (n.type === 'appletree') {
+            // Pommier : canopée verte + pommes rouges.
+            blob(sw - 18, -48, 24, '#2f7030', '#5cb85c'); blob(sw + 19, -51, 24, '#2f7030', '#5cb85c'); blob(sw, -74, 29, '#3f8f3a', '#6fbf5a');
+            circ(sw - 12, -58, 3.5, '#e0453a'); circ(sw + 10, -66, 3.5, '#e0453a'); circ(sw + 2, -44, 3.5, '#e0453a'); circ(sw - 20, -40, 3, '#e0453a');
           } else {
             blob(sw - 18, -48, 24, '#2f7030', '#5cb85c'); blob(sw + 19, -51, 24, '#2f7030', '#5cb85c'); blob(sw, -74, 29, '#3f8f3a', '#6fbf5a');
           }
         }
+      } else if (d.kind === 'spot') {
+        // Point de pêche : rides sur l'eau + bouchon qui flotte.
+        c.strokeStyle = 'rgba(200,240,255,.55)'; c.lineWidth = 2;
+        const rip = (r, a) => { c.beginPath(); c.arc(0, 2, r, a, a + 2.4); c.stroke(); };
+        rip(10 + Math.sin(this.t * 2 + n.seed * 9) * 2, this.t * .8);
+        rip(18 + Math.cos(this.t * 1.6 + n.seed * 7) * 2, this.t * .8 + 2);
+        if (!n.alive) return;
+        const bob = Math.sin(this.t * 2.5 + n.seed * 9) * 2;
+        c.fillStyle = '#ff5d5d'; c.beginPath(); c.arc(0, -6 - bob, 4, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.fillRect(-1, -12 - bob, 2, 3);
       } else {
         c.fillStyle = n.alive ? '#5e6066' : '#4a4b4f';
         c.beginPath(); [[-25, 6], [-21, -18], [-5, -34], [15, -29], [26, -8], [23, 7]].forEach(p => c.lineTo(...p)); c.fill();
@@ -1987,6 +3299,14 @@ const Renderer = {
         c.fillStyle = '#6d6a63'; c.beginPath(); c.ellipse(0, -26, 24, 26, 0, 0, 7); c.fill();
         circ(-12, -40, 8, '#8a867c'); circ(10, -46, 9, '#8a867c'); circ(14, -14, 6, '#5c5346');
         circ(-6, -34, 3, '#ffb02e'); circ(6, -34, 3, '#ffb02e');
+      } else if (m.type === 'diamondgolem') {
+        // Golem de diamant (v4.7, niveau 3) : comme le golem de pierre,
+        // mais en cristal bleu, avec des eclats de diamant.
+        c.fillStyle = '#5a7a8a'; c.fillRect(-26, -20, 10, 22); c.fillRect(16, -20, 10, 22);
+        c.fillStyle = '#8fe3ff'; c.beginPath(); c.ellipse(0, -26, 24, 26, 0, 0, 7); c.fill();
+        circ(-12, -40, 8, '#d6f2ff'); circ(10, -46, 9, '#d6f2ff'); circ(14, -14, 6, '#5a7a8a');
+        circ(-6, -34, 3, '#e0453a'); circ(6, -34, 3, '#e0453a');
+        c.fillStyle = `rgba(255,255,255,${.5 + .4 * Math.sin(t * 3)})`; c.fillRect(-16, -48, 3, 3); c.fillRect(12, -30, 3, 3);
       } else if (m.type === 'wraith') {
         c.globalAlpha = .85;
         c.fillStyle = '#cfd4e6'; c.beginPath(); c.ellipse(0, -40, 20, 34, 0, 0, 7); c.fill();
@@ -2005,14 +3325,47 @@ const Renderer = {
         poly('#f4e6c1', [[23, -94], [14, -124], [38, -99]]); poly('#f4e6c1', [[44, -99], [61, -125], [59, -91]]);
         circ(48, -80, 5.5, '#ffe14d');
         poly('#8d1710', [[4, -52], [55, -125 - f], [50, -82], [30, -44]]);
+      } else if (m.type === 'brasier') {
+        // Brasier, Seigneur des Flammes : boss de feu — boule de feu,
+        // cornes de braise, yeux jaunes.
+        const f = Math.sin(t * 5) * 6;
+        c.fillStyle = '#c22e0e'; c.beginPath(); c.ellipse(0, -32, 40, 34, 0, 0, 7); c.fill();
+        c.fillStyle = '#ff6a1a'; c.beginPath(); c.ellipse(0, -36, 30, 26, 0, 0, 7); c.fill();
+        c.fillStyle = '#ffb02e'; c.beginPath(); c.ellipse(0, -30, 18, 16, 0, 0, 7); c.fill();
+        poly('#ff3b1a', [[-18, -58], [-26, -88 - f], [-8, -64]]);
+        poly('#ff3b1a', [[18, -58], [26, -88 - f], [8, -64]]);
+        poly('#ffb02e', [[-6, -60], [0, -84 - f], [6, -60]]);
+        circ(-10, -40, 4.5, '#ffe14d'); circ(10, -40, 4.5, '#ffe14d');
+        c.fillStyle = '#1a1a26'; c.fillRect(-14, -24, 28, 4);
+      } else if (m.type === 'goliath') {
+        // Goliath de Granit : boss de pierre — bloc massif, fissures,
+        // yeux orange.
+        c.fillStyle = '#4a4640'; c.fillRect(-30, -22, 12, 24); c.fillRect(18, -22, 12, 24);
+        c.fillStyle = '#6d6a63'; c.beginPath(); c.ellipse(0, -34, 34, 38, 0, 0, 7); c.fill();
+        circ(-18, -52, 11, '#8a867c'); circ(16, -60, 12, '#8a867c'); circ(20, -18, 8, '#4a4640');
+        c.strokeStyle = '#3a3833'; c.lineWidth = 3; c.beginPath(); c.moveTo(-8, -58); c.lineTo(2, -40); c.lineTo(-4, -22); c.stroke();
+        circ(-9, -44, 4, '#ffb02e'); circ(9, -44, 4, '#ffb02e');
+      } else if (m.type === 'nemesis') {
+        // Némésis, Dévoreur d'Âmes : boss des ténèbres — spectre noir
+        // et violet, yeux violets, aura d'âmes.
+        c.globalAlpha = .9;
+        c.fillStyle = '#241a33'; c.beginPath(); c.ellipse(0, -44, 24, 40, 0, 0, 7); c.fill();
+        poly('#241a33', [[-22, -56], [0, -100], [22, -56]]);
+        c.fillStyle = '#0d0a14'; c.beginPath(); c.ellipse(0, -70, 13, 14, 0, 0, 7); c.fill();
+        circ(-5, -72, 3, '#b36bff'); circ(5, -72, 3, '#b36bff');
+        c.fillStyle = `rgba(179,107,255,${.35 + .25 * Math.sin(t * 3)})`;
+        c.fillRect(-34, -60, 4, 4); c.fillRect(30, -50, 3, 3); c.fillRect(-28, -30, 3, 3);
+        c.globalAlpha = 1;
       } else {
         c.fillStyle = '#8a7a5a'; c.beginPath(); c.ellipse(0, -18, 20, 16, 0, 0, 7); c.fill();
         circ(8, -22, 3, '#1a1a26');
       }
       c.restore();
-      const top = ({ slime: -48, wolf: -68, shadow: -68, frostwolf: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, wraith: -110, dragon: -122, yeti: -104, wisp: -72, hydra: -118, frostking: -140 }[m.type] || -70) * s;
-      this.label(`${mobName(m.type)} · ${I18N.t('mob_level', { lvl: m.def.lvl })}`, top - 8, m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff');
-      if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, '#e5483d');
+      // Enrage : anneau rouge autour du boss, nom et barre de vie rouges.
+      if (m.enraged) { c.strokeStyle = '#ff3b1a'; c.lineWidth = 3; c.beginPath(); c.arc(0, -40 * s, 48 * s, 0, 7); c.stroke(); }
+      const top = ({ slime: -48, wolf: -68, shadow: -68, frostwolf: -68, skeleton: -88, treant: -100, bat: -58, golem: -92, diamondgolem: -92, wraith: -110, dragon: -122, yeti: -104, wisp: -72, hydra: -118, frostking: -140, brasier: -120, goliath: -150, nemesis: -140 }[m.type] || -70) * s;
+      this.label(`${mobName(m.type)} · ${I18N.t('mob_level', { lvl: m.def.lvl })}`, top - 8, m.enraged ? '#ff3b1a' : (m.def.lvl > Game.level('combat') + 2 ? '#ff7b6e' : '#fff'));
+      if (m.hp < m.def.hp || m.def.boss) this.bar(top, m.hp / m.def.hp, 46 * s, m.enraged ? '#ff3b1a' : '#e5483d');
     });
   },
   prop(p) {
@@ -2032,6 +3385,19 @@ const Renderer = {
           c.fillStyle = '#5d3d20'; c.fillRect(-14, -14, 28, 20);
           c.fillStyle = '#3d434a'; c.fillRect(-12, -30, 24, 16); c.fillRect(-27, -42, 54, 15);
           this.label(t('prop_forge'), -60, '#ffb02e', 14); break;
+        case 'campfire': {
+          // Feu de camp (v4.6) : cercle de pierres, bûches croisées, flammes
+          // animées + halo. Même gabarit que l'enclume (label au-dessus).
+          circ(0, -12, 40, `rgba(255,140,40,${.14 + .06 * Math.sin(this.t * 5)})`);
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 2, 32, 11, 0, 0, 7); c.fill();
+          for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; circ(Math.cos(a) * 25, -3 + Math.sin(a) * 6, 5, '#8a8a8a'); }
+          c.fillStyle = '#5d3d20'; c.fillRect(-16, -12, 32, 5); c.fillRect(-16, -7, 32, 5);
+          c.fillStyle = '#7a5230'; c.fillRect(-16, -12, 32, 2); c.fillRect(-16, -7, 32, 2);
+          const fl = Math.sin(this.t * 6) * 3;
+          c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(-13, -10); c.lineTo(0, -34 - fl); c.lineTo(13, -10); c.fill();
+          c.fillStyle = '#ffd257'; c.beginPath(); c.moveTo(-7, -10); c.lineTo(0, -26 - fl); c.lineTo(7, -10); c.fill();
+          this.label(t('prop_campfire'), -60, '#ffb02e', 14); break;
+        }
         case 'fountain':
           c.fillStyle = '#9b968c'; c.beginPath(); c.ellipse(0, -5, 36, 21, 0, 0, 7); c.fill();
           c.fillStyle = '#4fa3c7'; c.beginPath(); c.ellipse(0, -9, 28, 15, 0, 0, 7); c.fill();
@@ -2100,6 +3466,27 @@ const Renderer = {
           break;
         }
         case 'flower': c.fillStyle = '#3c6b2c'; c.fillRect(-1, -9, 2, 10); circ(0, -11, 5, ['#ff8fb8', '#fff27a', '#c9a6ff'][p.seed * 3 | 0]); circ(0, -11, 2, '#7a4d05'); break;
+        case 'minehole': {
+          // Puits d'entree de la mine (v4.7) : trou sombre cerclé de
+          // pierres, avec une échelle qui descend.
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 2, 30, 11, 0, 0, 7); c.fill();
+          c.fillStyle = '#1a1512'; c.beginPath(); c.ellipse(0, -4, 26, 16, 0, 0, 7); c.fill();
+          c.fillStyle = '#5c5346'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; circ(Math.cos(a) * 26, -4 + Math.sin(a) * 14, 5, '#5c5346'); }
+          c.fillStyle = '#7a5c33'; c.fillRect(-8, -26, 4, 30); c.fillRect(4, -26, 4, 30);
+          c.fillRect(-8, -22, 16, 3); c.fillRect(-8, -12, 16, 3); c.fillRect(-8, -2, 16, 3);
+          this.label(t('prop_minehole'), -52, '#ffb02e', 14); break;
+        }
+        case 'ladderUp':
+        case 'ladderDown': {
+          // Echelle de mine (v4.7) : deux montants + barreaux, adossee a
+          // la paroi. Remonter = vers le haut, descendre = vers le bas.
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(0, 2, 20, 8, 0, 0, 7); c.fill();
+          c.fillStyle = '#3a2f22'; c.fillRect(-14, -72, 28, 74);
+          c.fillStyle = '#7a5c33'; c.fillRect(-12, -72, 5, 74); c.fillRect(7, -72, 5, 74);
+          c.fillStyle = '#9a7c4f';
+          for (let i = 0; i < 6; i++) c.fillRect(-12, -66 + i * 12, 24, 4);
+          this.label(t(p.type === 'ladderUp' ? 'prop_ladder_up' : 'prop_ladder_down'), -88, '#ffb02e', 14); break;
+        }
         case 'tuft': c.strokeStyle = 'rgba(190,230,130,.5)'; c.lineWidth = 2; c.beginPath(); for (const k of [-6, 0, 6]) { c.moveTo(k / 2, 0); c.lineTo(k, -10 - p.seed * 6); } c.stroke(); break;
         case 'pebble': c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, 7 + p.seed * 7, 4 + p.seed * 3, 0, 0, 7); c.fill();
       }
@@ -2114,19 +3501,26 @@ const Renderer = {
     });
   },
   target() {
-    const a = Game.action; if (!a || !a.t.kind || a.t.kind !== 'mob') return;
-    const c = this.c, [sx, sy] = this.toS(a.t.x, a.t.y), r = 30 * a.t.def.size * this.zoom;
+    const a = Game.action; if (!a || !a.t.kind) return;
+    const isMob = a.t.kind === 'mob', isDuel = a.t.kind === 'bot' && a.duel;
+    if (!isMob && !isDuel) return;
+    const c = this.c, [sx, sy] = this.toS(a.t.x, a.t.y), r = isMob ? 30 * a.t.def.size * this.zoom : 34 * this.zoom;
     c.strokeStyle = 'rgba(255,90,70,.9)'; c.lineWidth = 2; c.setLineDash([8, 6]); c.lineDashOffset = -this.t * 25;
     c.beginPath(); c.ellipse(sx, sy + 2, r, r * .45, 0, 0, 7); c.stroke(); c.setLineDash([]);
   },
   minimap() {
     const mc = UI.mm, m = mc.getContext('2d');
-    m.imageSmoothingEnabled = false; m.drawImage(this.mini, 0, 0);
-    const dot = (o, col, r) => { m.fillStyle = col; m.fillRect(o.x / TILE * 2 - r, o.y / TILE * 2 - r, r * 2, r * 2); };
-    BotManager.actors.forEach(b => dot(b, '#9ec1ff', 1.5));
-    WorldMap.npcs.forEach(n => dot(n, '#ffd257', 2));
-    Game.mobs.forEach(n => n.def.boss && n.alive && dot(n, '#ff3b1a', 3));
-    dot(Game.player, '#fff', 3);
+    // Canvas 320x232 (2x la carte 160x116) : nette en petit comme en grand.
+    m.imageSmoothingEnabled = false; m.drawImage(this.mini, 0, 0, 320, 232);
+    const dot = (o, col, r) => { m.fillStyle = col; m.fillRect(o.x / TILE * 4 - r, o.y / TILE * 4 - r, r * 2, r * 2); };
+    // Bots : surface uniquement (comme dans frame()).
+    if (Game.state.map === 'surface') {
+      BotManager.actors.forEach(b => dot(b, '#9ec1ff', 3));
+      BotManager.hostiles.forEach(b => dot(b, '#ff5d5d', 3));
+    }
+    curMap().npcs.forEach(n => dot(n, '#ffd257', 4));
+    Game.mobs.forEach(n => n.def.boss && n.alive && dot(n, '#ff3b1a', 6));
+    dot(Game.player, '#fff', 6);
   },
 };
 
@@ -2143,10 +3537,13 @@ function poly2(c, f, pts) { c.fillStyle = f; c.beginPath(); pts.forEach(p => c.l
 // Interface DOM : HUD, sac, compétences, profil, boutique, garde-robe, forge, PNJ.
 const $ = s => document.querySelector(s);
 const UI = {
-  open: null, tab: 'skin', shopView: 'items', dirty: true, previews: [], busy: false,
+  open: null, tab: 'skin', shopView: 'items', dirty: true, previews: [], busy: false, botView: 'menu',
   init() {
     this.mm = $('#minimap');
-    this.mm.width = WorldMap.W * 2; this.mm.height = WorldMap.H * 2;
+    this.mm.width = 320; this.mm.height = 232;
+    // Minimap : petite par défaut, tap/clic pour l'agrandir (et inversement).
+    const mapEl = document.getElementById('map');
+    if (mapEl) mapEl.addEventListener('click', () => mapEl.classList.toggle('big'));
     this.acctMode = 'login'; this.acctError = null; this.acctBusy = false;
     Bus.on('change', () => { this.dirty = true; });
     Bus.on('toast', m => this.toast(m));
@@ -2169,14 +3566,24 @@ const UI = {
   applyStaticI18n() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    const fs = document.getElementById('fs-btn');
+    if (fs) fs.title = t('fs_title');
   },
   toast(m) {
     const d = document.createElement('div'); d.textContent = m; $('#toasts').appendChild(d);
     while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
     setTimeout(() => d.remove(), 2800);
   },
-  show(id) { this.open = id; this.confirmId = null; this.dirty = true; $('#panel').hidden = !id; if (id) $('#panel-body').scrollTop = 0; Game.keys = {}; },
+  show(id) { this.open = id; this.confirmId = null; this.dirty = true; if (id === 'bot') this.botView = 'menu'; $('#panel').hidden = !id; if (id) $('#panel-body').scrollTop = 0;
+    // Le panneau « Zone dangereuse » est un avertissement informatif :
+    // il ne coupe pas les touches enfoncées (le joueur garde le contrôle
+    // et peut rebrousser chemin pendant qu'il le lit).
+    if (id !== 'danger') Game.keys = {};
+    // Panneau ouvert : le HUD du haut (portrait, quête, minimap) se cache
+    // pour laisser toute la place au panneau ; il revient à la fermeture.
+    const app = document.getElementById('app'); if (app) app.classList.toggle('panel-open', !!id); },
   act(a, id) {
+    if (typeof sfxSafe === 'function') sfxSafe('click');
     const S = Game.state;
     switch (a) {
       case 'open': return this.show(this.open === id ? null : id);
@@ -2186,8 +3593,38 @@ const UI = {
       case 'use': return Game.use(id);
       case 'quickheal': return Game.use(S.inv.potion ? 'potion' : 'elixir');
       case 'craft': return Game.craft(RECIPES.find(r => r.out === id));
+      case 'cook': return Game.cook(id);
       case 'sell': return Game.sell(id);
       case 'potion': return Game.buyPotion();
+      case 'buytool': return Game.buyTool(id);
+      case 'fullscreen': {
+        const doc = document, app = document.getElementById('app');
+        if (doc.fullscreenElement) { if (doc.exitFullscreen) doc.exitFullscreen(); break; }
+        // iOS Safari n'a pas de plein écran pour les éléments (seulement la
+        // vidéo) et itch.io peut bloquer la demande dans son iframe : on
+        // l'essaie, et on explique en toast si ça ne passe pas.
+        const req = app && (app.requestFullscreen || app.webkitRequestFullscreen);
+        if (req) { try { const r = req.call(app); if (r && r.catch) r.catch(() => this.toast(t('fs_blocked'))); } catch (e) { this.toast(t('fs_blocked')); } }
+        else this.toast(t('fs_unsupported'));
+        break;
+      }
+      case 'bot-talk': {
+        const b = Game.botTarget; if (!b) return this.show(null);
+        b.say = pick(I18N.lang === 'en' ? BotManager.lines_en : BotManager.lines); b.sayT = 4;
+        return this.show(null);
+      }
+      case 'bot-trade': this.botView = 'trade'; break;
+      case 'bot-menu': this.botView = 'menu'; break;
+      case 'bot-duel': {
+        const b = Game.botTarget; this.show(null); Game.startDuel(b); break;
+      }
+      case 'bot-buy': {
+        const b = Game.botTarget; if (!b) break;
+        const price = Game.botBuyPrice(id);
+        if (S.gold < price) { this.toast(t('bot_no_gold', { n: price })); break; }
+        S.gold -= price; Game.give(id); Game.persist();
+        break;
+      }
       case 'tab': this.tab = id; break;
       case 'view': this.shopView = id; this.open = 'shop'; this.confirmId = null; break;
       case 'lang': setLang(I18N.lang === 'fr' ? 'en' : 'fr'); this.applyStaticI18n(); break;
@@ -2248,14 +3685,51 @@ const UI = {
     this.dirty = true;
   },
   icon(id) {
-    const it = ITEMS[id], g = { res: '◆', use: '●', weapon: '⚔︎', body: '⛨︎', head: '♜︎' }[it.slot || it.type];
+    const it = ITEMS[id];
+    // Hache / pioche / canne : icône SVG en fond (voir .ico-axe / .ico-pick /
+    // .ico-rod dans style.css), pas d'emoji. Les autres gardent leurs glyphes
+    // texte v3. Le repli '◆' évite d'afficher « undefined » si un futur slot
+    // n'a pas de glyphe (le harnais, section T, balaye tous les ITEMS).
+    if (it.slot === 'axe' || it.slot === 'pick' || it.slot === 'rod') return `<span class="ico ico-${it.slot}" style="--c:${it.color}"></span>`;
+    const g = { res: '◆', use: '●', weapon: '⚔︎', body: '⛨︎', head: '♜︎' }[it.slot || it.type] || '◆';
     return `<span class="ico" style="--c:${it.color}">${g}</span>`;
+  },
+  itemInfo(id) {
+    const it = ITEMS[id];
+    return it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.speed ? t('stat_speed', { n: Math.round(it.speed * 100) }) : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
+  },
+  // Panneau d'avertissement de zone dangereuse (v4.5) : affiché une fois
+  // par entrée dans la zone, avec le niveau recommandé.
+  v_danger() {
+    const z = Game.dangerZone;
+    if (!z) return `<p class="empty"></p>`;
+    return `<p class="lead">${t('danger_zone_body', { zone: zoneName(z), n: z.danger })}</p>
+      <button class="wide" data-a="close">${t('close_btn')}</button>`;
+  },
+  v_bot() {
+    const b = Game.botTarget;
+    if (!b) return `<p class="empty">${t('bot_gone')}</p>`;
+    if (this.botView === 'trade') return this.v_botTrade(b);
+    return `<p class="lead">${t('bot_menu_lead', { name: b.name })}</p>
+      <div class="list">
+        <button class="wide" data-a="bot-talk">${t('bot_talk')}</button>
+        <button class="wide" data-a="bot-trade">${t('bot_trade')}</button>
+        <button class="wide" data-a="bot-duel">${t('bot_duel')}</button>
+      </div>`;
+  },
+  v_botTrade(b) {
+    const stock = Game.botStock(b);
+    const inv = Object.entries(Game.state.inv);
+    return `<button class="ghost wide" data-a="bot-menu">${t('bot_back')}</button>
+      <h3>${t('bot_sells', { name: b.name })}</h3>
+      <div class="list">${stock.map(id => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b><small>${this.itemInfo(id)}</small></div><button data-a="bot-buy" data-id="${id}">${t('bot_buy', { n: Game.botBuyPrice(id) })}</button></div>`).join('')}</div>
+      <h3>${t('sell_title')}</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">${t('sell_one', { n: ITEMS[id].sell })}</button></div>`).join('')}</div>` : `<p class="empty">${t('merchant_empty')}</p>`}`;
   },
   update() {
     const S = Game.state, mh = Game.maxHp();
     $('#hp i').style.width = Math.max(0, S.hp / mh * 100) + '%';
     $('#hp span').textContent = `${Math.ceil(Math.max(0, S.hp))} / ${mh}`;
-    const z = WorldMap.zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
+    const z = curMap().zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
     $('#zone').textContent = z ? zoneName(z) : t('zone_fallback');
     if (!this.dirty) return;
     this.dirty = false;
@@ -2273,7 +3747,7 @@ const UI = {
       const u = $('#acct-user'), p = $('#acct-pass');
       if (u || p) draft = { user: u ? u.value : '', pass: p ? p.value : '' };
     }
-    const titles = { bag: t('title_bag'), skills: t('title_skills'), profile: t('title_profile'), shop: t('title_shop'), wardrobe: t('title_wardrobe'), forge: t('title_forge'), elder: npcNameById('elder'), merchant: npcNameById('merchant'), ranger: npcNameById('ranger'), guide: npcNameById('guide'), account: t('title_account') };
+    const titles = { bag: t('title_bag'), skills: t('title_skills'), profile: t('title_profile'), shop: t('title_shop'), wardrobe: t('title_wardrobe'), forge: t('title_forge'), cooking: t('title_cooking'), elder: npcNameById('elder'), merchant: npcNameById('merchant'), ranger: npcNameById('ranger'), guide: npcNameById('guide'), account: t('title_account'), danger: t('danger_zone_title'), bot: Game.botTarget ? Game.botTarget.name : '', achievements: t('title_achievements') };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
     if (draft) {
@@ -2307,7 +3781,7 @@ const UI = {
       }
       c.globalAlpha = 1;
       if (p.cos.pet) { c.save(); c.translate(-48, 2); drawPet(c, p.cos.pet, t, 1, false); c.restore(); }
-      drawCharacter(c, { gear: Game.state.gear, cosmetics: p.cos, t, moving: !!p.cos.trail, walk: t * 9 });
+      drawCharacter(c, { gear: Game.state.gear, cosmetics: p.cos, t, moving: !!p.cos.trail, walk: t * 9, tool: Game.lastTool });
       c.restore();
     }
   },
@@ -2316,10 +3790,18 @@ const UI = {
     const inv = Object.entries(Game.state.inv);
     if (!inv.length) return `<p class="empty">${t('bag_empty')}</p>`;
     return '<div class="list">' + inv.map(([id, n]) => {
-      const it = ITEMS[id], info = it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
-      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">${t('equip_btn')}</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">${t('use_btn')}</button>` : '';
+      const it = ITEMS[id], info = it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.speed ? t('stat_speed', { n: Math.round(it.speed * 100) }) : it.hunger !== undefined ? t('stat_hunger', { n: it.hunger }) + (it.heal ? ' · ' + t('stat_heal', { n: it.heal }) : '') : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
+      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">${t('equip_btn')}</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">${it.hunger !== undefined ? t('eat_btn') : t('use_btn')}</button>` : '';
       return `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
     }).join('') + '</div>';
+  },
+  v_achievements() {
+    const done = Game.state.achievements || [];
+    return `<p class="note">${t('achievement_progress', { n: done.length, total: ACHIEVEMENTS.length })}</p>
+      <div class="list">${ACHIEVEMENTS.map(a => {
+        const has = done.includes(a.id);
+        return `<div class="row ${has ? 'done' : 'locked'}"><div><b>${achievementName(a.id)}</b><small>${achievementDesc(a.id)}</small></div><span>${has ? t('achievement_unlocked') + ' · ' + t('achievement_reward', { n: a.gems }) : t('achievement_reward', { n: a.gems })}</span></div>`;
+      }).join('')}</div>`;
   },
   v_skills() {
     return '<div class="list">' + Object.entries(SKILLS).map(([k, s]) => {
@@ -2332,15 +3814,22 @@ const UI = {
     }).join('') + '</div>';
   },
   v_profile() {
-    const S = Game.state, slots = { weapon: t('slot_weapon'), body: t('slot_body'), head: t('slot_head') };
+    const S = Game.state, slots = { weapon: t('slot_weapon'), body: t('slot_body'), head: t('slot_head'), axe: t('slot_axe'), pick: t('slot_pick'), rod: t('slot_rod') };
+    const pd = Game.packDmg();
     return `<div class="stage">${this.look(S.cosmetics, 280, 230)}</div>
-      <div class="stats"><span>${t('stat_hp')} <b>${Game.maxHp()}</b></span><span>${t('stat_atk_label')} <b>${Game.atk()}</b></span><span>${t('stat_def_label')} <b>${Game.def()}</b></span></div>
+      <div class="stats"><span>${t('stat_hp')} <b>${Game.maxHp()}</b></span><span>${t('stat_atk_label')} <b>${Game.atk()}</b></span><span>${t('stat_def_label')} <b>${Game.def()}</b></span>${pd.pct ? `<span>${t('stat_pack_dmg', { pct: pd.pct, pack: packName(pd.packId) })}</span>` : ''}</div>
       <h3>${t('equip_title')}</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
         ? `<div class="row">${this.icon(S.gear[k])}<div><b>${itemName(S.gear[k])}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">${t('remove_btn')}</button></div>`
         : `<div class="row"><span class="ico off"></span><div><b>${t('empty_slot')}</b><small>${n}</small></div></div>`).join('')}</div>
       <h3>${t('appearance_title')}</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
         const id = S.cosmetics[k];
         return `<div class="row"><div><b>${id ? cosmeticName(id) : t('none_word')}</b><small>${slotName(k)}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">${t('remove_btn')}</button>` : ''}</div>`;
+      }).join('')}</div>
+      <h3>${t('collection_title')}</h3><div class="list">${RARE_DROPS.map(r => {
+        const owned = S.rareDrops.includes(r.item);
+        const c = COSMETICS[r.item];
+        const dot = c ? `<span class="ico" style="--c:${(c.look && c.look.body) || '#b36bff'}">◆</span>` : this.icon(r.item);
+        return `<div class="row">${dot}<div><b>${rareDropName(r.item)}</b><small>${t('collection_from', { boss: mobName(r.boss) })} · ${owned ? t('collection_owned') : t('collection_missing')}</small></div></div>`;
       }).join('')}</div>
       <button class="wide" data-a="open" data-id="wardrobe">${t('open_wardrobe')}</button>
       <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? t('reset_confirm') : t('reset_game')}</button>`;
@@ -2394,7 +3883,7 @@ const UI = {
       return `<div class="pack">${this.look(cos, 280, 175)}<b>${packName(p.id)}</b><small>${p.items.map(id => cosmeticName(id)).join(' · ')}</small>
         ${owned ? `<span class="owned">${t('owned_pack')}</span>` : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
     }).join('')}</div>`;
-    return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab).map(([id, c]) => this.card(id, c)).join('')}</div>`;
+    return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab && !c.dropOnly).map(([id, c]) => this.card(id, c)).join('')}</div>`;
   },
   card(id, c) {
     const on = Game.state.cosmetics[c.slot] === id;
@@ -2415,9 +3904,30 @@ const UI = {
         <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>${t('forge_btn')}</button></div>`;
     }).join('')}</div>`;
   },
+  v_cooking() {
+    const lv = Game.level('cooking'), inv = Game.state.inv;
+    const fail = Math.round(Game.cookFailChance() * 100);
+    const rows = COOK_RECIPES.map(r => {
+      const n = inv[r.in] || 0;
+      return `<div class="row">${this.icon(r.out)}<div><b>${itemName(r.out)}</b><small>${itemName(r.in)} ${n}/1 · +${r.xp} XP</small></div>
+        <button data-a="cook" data-id="${r.out}" ${n ? '' : 'disabled'}>${t('cook_btn')}</button></div>`;
+    }).join('');
+    return `<p class="note">${t('cook_level', { n: lv })}${fail ? ' · ' + t('cook_fail', { n: fail }) : ''}</p><div class="list">${rows}</div>`;
+  },
   v_merchant() {
     const inv = Object.entries(Game.state.inv);
+    const smith = Game.level('smith');
+    // Une rangée d'équipement à vendre : verrouillée (Forge niveau requis)
+    // tant que le niveau de Forge du joueur est sous celui de la recette.
+    const gearRow = id => {
+      const req = Game.reqLvl(id), locked = smith < req;
+      return `<div class="row ${locked ? 'locked' : ''}">${this.icon(id)}<div><b>${itemName(id)}</b><small>${locked ? t('forge_level_req', { n: req }) : this.itemInfo(id)}</small></div><button data-a="buytool" data-id="${id}" ${locked ? 'disabled' : ''}>${t('merchant_buy', { n: ITEMS[id].sell * 2 })}</button></div>`;
+    };
+    const tools = ['axe1', 'axe2', 'axe3', 'axe4', 'axe5', 'pick1', 'pick2', 'pick3', 'pick4', 'pick5'];
+    const gear = ['sword1', 'sword2', 'sword3', 'sword4', 'sword5', 'helm1', 'helm2', 'helm3', 'helm4', 'helm5', 'armor1', 'armor2', 'armor3', 'armor4', 'armor5'];
     return `<div class="list"><div class="row">${this.icon('potion')}<div><b>${itemName('potion')}</b><small>${t('stat_heal', { n: ITEMS.potion.heal })}</small></div><button data-a="potion">${t('merchant_buy_potion')}</button></div></div>
+      <h3>${t('merchant_tools')}</h3><div class="list">${tools.map(gearRow).join('')}</div>
+      <h3>${t('merchant_gear')}</h3><div class="list">${gear.map(gearRow).join('')}</div>
       <h3>${t('sell_title')}</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">${t('sell_one', { n: ITEMS[id].sell })}</button></div>`).join('')}</div>` : `<p class="empty">${t('merchant_empty')}</p>`}`;
   },
   v_elder() {
@@ -2437,14 +3947,13 @@ const UI = {
 };
 </script>
 <script>
-// HUD Stardew : portrait du joueur, PV, XP, or/gemmes et hotbar d'outils.
+// HUD Stardew : portrait du joueur, PV, faim, XP, or/gemmes et hotbar d'outils.
 // Autonome : injecte ses propres éléments DOM dans #app, sans toucher à
 // ui.js ni à main.js. Il écoute Bus ('change') et lit Game.state ; un
-// rafraîchissement périodique couvre aussi la régénération des PV, qui
-// n'émet pas d'événement. Aucune mécanique inventée : le jeu n'a pas de
-// ressource secondaire, donc le HUD n'affiche que PV et XP ; la hotbar ne
-// montre que l'équipement réel et les consommables possédés, et cliquer
-// une potion appelle Game.use().
+// rafraîchissement périodique couvre aussi la régénération des PV et la
+// baisse de la faim, qui n'émettent pas d'événement. La hotbar ne montre
+// que l'équipement réel et les consommables possédés, et cliquer une
+// potion appelle Game.use().
 // Icônes en pixel art dessinées sur canvas (grilles 12x12, aucune image).
 const HUD = {
   root: null, hotbar: null, els: {}, portraitKey: '',
@@ -2518,9 +4027,12 @@ const HUD = {
       '<div class="hud-col">' +
         `<div class="hud-name"><b id="hud-name">${t('hud_name')}</b><span id="hud-lvl"></span></div>` +
         '<div class="hud-bar hud-hp"><i id="hud-hp-fill"></i><span id="hud-hp-txt"></span></div>' +
+        '<div class="hud-bar hud-hunger"><i id="hud-hunger-fill"></i><span id="hud-hunger-txt"></span></div>' +
+        '<div id="hud-statuses" class="hud-statuses"></div>' +
         '<div class="hud-bar hud-xp"><i id="hud-xp-fill"></i><span id="hud-xp-txt"></span></div>' +
         '<div class="hud-money"><span><i class="coin"></i><b id="hud-gold"></b></span><span><i class="gem"></i><b id="hud-gems"></b></span></div>' +
-      '</div>';
+      '</div>' +
+      `<button id="hud-mute" type="button" aria-label="${t('sound_on')}">${t('sound_on')}</button>`;
     app.appendChild(this.root);
     this.hotbar = document.createElement('div');
     this.hotbar.id = 'hotbar';
@@ -2530,9 +4042,23 @@ const HUD = {
       name: document.getElementById('hud-name'),
       lvl: document.getElementById('hud-lvl'),
       hpFill: document.getElementById('hud-hp-fill'), hpTxt: document.getElementById('hud-hp-txt'),
+      hungerFill: document.getElementById('hud-hunger-fill'), hungerTxt: document.getElementById('hud-hunger-txt'),
+      statuses: document.getElementById('hud-statuses'),
       xpFill: document.getElementById('hud-xp-fill'), xpTxt: document.getElementById('hud-xp-txt'),
       gold: document.getElementById('hud-gold'), gems: document.getElementById('hud-gems'),
+      mute: document.getElementById('hud-mute'),
     };
+    // Bouton Muet / Son : bascule la preference, la persiste dans la
+    // sauvegarde (Game.state.muted) et l'applique a AudioSys.
+    // #hud-star a pointer-events:none : le bouton se re-active en CSS.
+    if (this.els.mute) this.els.mute.addEventListener('click', e => {
+      e.stopPropagation();
+      if (typeof Game === 'undefined' || !Game.state) return;
+      Game.state.muted = !Game.state.muted;
+      try { if (typeof AudioSys !== 'undefined' && AudioSys.setMuted) AudioSys.setMuted(Game.state.muted); } catch (err) {}
+      Game.persist();
+      this.refresh();
+    });
     this.buildHotbar();
     this._lang = I18N.lang; // langue des libellés de la hotbar ; refresh() reconstruit si elle change
     if (typeof Bus !== 'undefined') Bus.on('change', () => this.refresh());
@@ -2605,7 +4131,7 @@ const HUD = {
   },
   refreshPortrait() {
     const s = Game.state;
-    const key = JSON.stringify([s.gear, s.cosmetics]);
+    const key = JSON.stringify([s.gear, s.cosmetics, Game.lastTool]);
     if (key === this.portraitKey) return;
     this.portraitKey = key;
     const cv = this.els.portrait;
@@ -2615,7 +4141,7 @@ const HUD = {
     c.imageSmoothingEnabled = false;
     c.save();
     c.translate(32, 58); c.scale(.62, .62);
-    drawCharacter(c, { gear: s.gear, cosmetics: s.cosmetics, t: 0, dir: 1 });
+    drawCharacter(c, { gear: s.gear, cosmetics: s.cosmetics, t: 0, dir: 1, tool: Game.lastTool });
     c.restore();
   },
   refresh() {
@@ -2627,6 +4153,12 @@ const HUD = {
     const mh = Game.maxHp(), hp = Math.max(0, s.hp);
     this.els.hpFill.style.width = Math.max(0, hp / mh * 100) + '%';
     this.els.hpTxt.textContent = `${Math.ceil(hp)} / ${mh}`;
+    const hg = Math.max(0, Math.min(100, s.hunger ?? 100));
+    this.els.hungerFill.style.width = hg + '%';
+    this.els.hungerTxt.textContent = `${t('hunger_label')} ${Math.ceil(hg)} / 100`;
+    // Statuts actifs : pastille de couleur + nom + secondes restantes.
+    const st = (typeof Game !== 'undefined' && Game.statuses) || [];
+    if (this.els.statuses) this.els.statuses.innerHTML = st.map(x => `<span class="hud-status"><i style="background:${x.color}"></i>${t('status_' + x.type)} ${Math.ceil(Math.max(0, x.left))}s</span>`).join('');
     this.els.name.textContent = t('hud_name');
     this.els.lvl.textContent = t('hud_combat_lvl', { n: Game.level('combat') });
     // Barre XP : la compétence la plus proche de son prochain niveau.
@@ -2647,6 +4179,13 @@ const HUD = {
     }
     this.els.gold.textContent = fmtNum(s.gold);
     this.els.gems.textContent = fmtNum(s.gems);
+    // Libellé Muet / Son : suit la sauvegarde et la langue courante.
+    if (this.els.mute) {
+      const label = t(s.muted ? 'sound_off' : 'sound_on');
+      this.els.mute.textContent = label;
+      this.els.mute.title = label;
+      this.els.mute.classList.toggle('off', !!s.muted);
+    }
     this.refreshHotbar();
   },
 };
@@ -2671,7 +4210,11 @@ HUD.init();
     }
     if (serverSave) {
       Object.assign(Game.state, Game.sanitize(serverSave));
-      Game.player.x = Game.state.x; Game.player.y = Game.state.y;
+      // v4.7 : resync carte + position apres sanitize. Si la sauvegarde
+      // serveur est sur une autre carte, on rouvre cette carte (mobs et
+      // minimap de la carte, pas ceux de la surface).
+      if (Game.state.map !== Game.player.map) Game.switchMap(Game.state.map, Game.state.x, Game.state.y, { silent: true });
+      else { Game.player.x = Game.state.x; Game.player.y = Game.state.y; }
       Bus.emit('change');
       if (Game.state.gems > before) {
         setTimeout(() => Bus.emit('toast', t('pay_confirmed', { n: Game.state.gems - before })), 700);

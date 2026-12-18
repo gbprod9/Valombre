@@ -1,10 +1,13 @@
 // Interface DOM : HUD, sac, compétences, profil, boutique, garde-robe, forge, PNJ.
 const $ = s => document.querySelector(s);
 const UI = {
-  open: null, tab: 'skin', shopView: 'items', dirty: true, previews: [], busy: false,
+  open: null, tab: 'skin', shopView: 'items', dirty: true, previews: [], busy: false, botView: 'menu',
   init() {
     this.mm = $('#minimap');
-    this.mm.width = WorldMap.W * 2; this.mm.height = WorldMap.H * 2;
+    this.mm.width = 320; this.mm.height = 232;
+    // Minimap : petite par défaut, tap/clic pour l'agrandir (et inversement).
+    const mapEl = document.getElementById('map');
+    if (mapEl) mapEl.addEventListener('click', () => mapEl.classList.toggle('big'));
     this.acctMode = 'login'; this.acctError = null; this.acctBusy = false;
     Bus.on('change', () => { this.dirty = true; });
     Bus.on('toast', m => this.toast(m));
@@ -27,14 +30,24 @@ const UI = {
   applyStaticI18n() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    const fs = document.getElementById('fs-btn');
+    if (fs) fs.title = t('fs_title');
   },
   toast(m) {
     const d = document.createElement('div'); d.textContent = m; $('#toasts').appendChild(d);
     while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
     setTimeout(() => d.remove(), 2800);
   },
-  show(id) { this.open = id; this.confirmId = null; this.dirty = true; $('#panel').hidden = !id; if (id) $('#panel-body').scrollTop = 0; Game.keys = {}; },
+  show(id) { this.open = id; this.confirmId = null; this.dirty = true; if (id === 'bot') this.botView = 'menu'; $('#panel').hidden = !id; if (id) $('#panel-body').scrollTop = 0;
+    // Le panneau « Zone dangereuse » est un avertissement informatif :
+    // il ne coupe pas les touches enfoncées (le joueur garde le contrôle
+    // et peut rebrousser chemin pendant qu'il le lit).
+    if (id !== 'danger') Game.keys = {};
+    // Panneau ouvert : le HUD du haut (portrait, quête, minimap) se cache
+    // pour laisser toute la place au panneau ; il revient à la fermeture.
+    const app = document.getElementById('app'); if (app) app.classList.toggle('panel-open', !!id); },
   act(a, id) {
+    if (typeof sfxSafe === 'function') sfxSafe('click');
     const S = Game.state;
     switch (a) {
       case 'open': return this.show(this.open === id ? null : id);
@@ -44,8 +57,38 @@ const UI = {
       case 'use': return Game.use(id);
       case 'quickheal': return Game.use(S.inv.potion ? 'potion' : 'elixir');
       case 'craft': return Game.craft(RECIPES.find(r => r.out === id));
+      case 'cook': return Game.cook(id);
       case 'sell': return Game.sell(id);
       case 'potion': return Game.buyPotion();
+      case 'buytool': return Game.buyTool(id);
+      case 'fullscreen': {
+        const doc = document, app = document.getElementById('app');
+        if (doc.fullscreenElement) { if (doc.exitFullscreen) doc.exitFullscreen(); break; }
+        // iOS Safari n'a pas de plein écran pour les éléments (seulement la
+        // vidéo) et itch.io peut bloquer la demande dans son iframe : on
+        // l'essaie, et on explique en toast si ça ne passe pas.
+        const req = app && (app.requestFullscreen || app.webkitRequestFullscreen);
+        if (req) { try { const r = req.call(app); if (r && r.catch) r.catch(() => this.toast(t('fs_blocked'))); } catch (e) { this.toast(t('fs_blocked')); } }
+        else this.toast(t('fs_unsupported'));
+        break;
+      }
+      case 'bot-talk': {
+        const b = Game.botTarget; if (!b) return this.show(null);
+        b.say = pick(I18N.lang === 'en' ? BotManager.lines_en : BotManager.lines); b.sayT = 4;
+        return this.show(null);
+      }
+      case 'bot-trade': this.botView = 'trade'; break;
+      case 'bot-menu': this.botView = 'menu'; break;
+      case 'bot-duel': {
+        const b = Game.botTarget; this.show(null); Game.startDuel(b); break;
+      }
+      case 'bot-buy': {
+        const b = Game.botTarget; if (!b) break;
+        const price = Game.botBuyPrice(id);
+        if (S.gold < price) { this.toast(t('bot_no_gold', { n: price })); break; }
+        S.gold -= price; Game.give(id); Game.persist();
+        break;
+      }
       case 'tab': this.tab = id; break;
       case 'view': this.shopView = id; this.open = 'shop'; this.confirmId = null; break;
       case 'lang': setLang(I18N.lang === 'fr' ? 'en' : 'fr'); this.applyStaticI18n(); break;
@@ -106,14 +149,51 @@ const UI = {
     this.dirty = true;
   },
   icon(id) {
-    const it = ITEMS[id], g = { res: '◆', use: '●', weapon: '⚔︎', body: '⛨︎', head: '♜︎' }[it.slot || it.type];
+    const it = ITEMS[id];
+    // Hache / pioche / canne : icône SVG en fond (voir .ico-axe / .ico-pick /
+    // .ico-rod dans style.css), pas d'emoji. Les autres gardent leurs glyphes
+    // texte v3. Le repli '◆' évite d'afficher « undefined » si un futur slot
+    // n'a pas de glyphe (le harnais, section T, balaye tous les ITEMS).
+    if (it.slot === 'axe' || it.slot === 'pick' || it.slot === 'rod') return `<span class="ico ico-${it.slot}" style="--c:${it.color}"></span>`;
+    const g = { res: '◆', use: '●', weapon: '⚔︎', body: '⛨︎', head: '♜︎' }[it.slot || it.type] || '◆';
     return `<span class="ico" style="--c:${it.color}">${g}</span>`;
+  },
+  itemInfo(id) {
+    const it = ITEMS[id];
+    return it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.speed ? t('stat_speed', { n: Math.round(it.speed * 100) }) : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
+  },
+  // Panneau d'avertissement de zone dangereuse (v4.5) : affiché une fois
+  // par entrée dans la zone, avec le niveau recommandé.
+  v_danger() {
+    const z = Game.dangerZone;
+    if (!z) return `<p class="empty"></p>`;
+    return `<p class="lead">${t('danger_zone_body', { zone: zoneName(z), n: z.danger })}</p>
+      <button class="wide" data-a="close">${t('close_btn')}</button>`;
+  },
+  v_bot() {
+    const b = Game.botTarget;
+    if (!b) return `<p class="empty">${t('bot_gone')}</p>`;
+    if (this.botView === 'trade') return this.v_botTrade(b);
+    return `<p class="lead">${t('bot_menu_lead', { name: b.name })}</p>
+      <div class="list">
+        <button class="wide" data-a="bot-talk">${t('bot_talk')}</button>
+        <button class="wide" data-a="bot-trade">${t('bot_trade')}</button>
+        <button class="wide" data-a="bot-duel">${t('bot_duel')}</button>
+      </div>`;
+  },
+  v_botTrade(b) {
+    const stock = Game.botStock(b);
+    const inv = Object.entries(Game.state.inv);
+    return `<button class="ghost wide" data-a="bot-menu">${t('bot_back')}</button>
+      <h3>${t('bot_sells', { name: b.name })}</h3>
+      <div class="list">${stock.map(id => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b><small>${this.itemInfo(id)}</small></div><button data-a="bot-buy" data-id="${id}">${t('bot_buy', { n: Game.botBuyPrice(id) })}</button></div>`).join('')}</div>
+      <h3>${t('sell_title')}</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">${t('sell_one', { n: ITEMS[id].sell })}</button></div>`).join('')}</div>` : `<p class="empty">${t('merchant_empty')}</p>`}`;
   },
   update() {
     const S = Game.state, mh = Game.maxHp();
     $('#hp i').style.width = Math.max(0, S.hp / mh * 100) + '%';
     $('#hp span').textContent = `${Math.ceil(Math.max(0, S.hp))} / ${mh}`;
-    const z = WorldMap.zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
+    const z = curMap().zoneAt(Game.player.x / TILE | 0, Game.player.y / TILE | 0);
     $('#zone').textContent = z ? zoneName(z) : t('zone_fallback');
     if (!this.dirty) return;
     this.dirty = false;
@@ -131,7 +211,7 @@ const UI = {
       const u = $('#acct-user'), p = $('#acct-pass');
       if (u || p) draft = { user: u ? u.value : '', pass: p ? p.value : '' };
     }
-    const titles = { bag: t('title_bag'), skills: t('title_skills'), profile: t('title_profile'), shop: t('title_shop'), wardrobe: t('title_wardrobe'), forge: t('title_forge'), elder: npcNameById('elder'), merchant: npcNameById('merchant'), ranger: npcNameById('ranger'), guide: npcNameById('guide'), account: t('title_account') };
+    const titles = { bag: t('title_bag'), skills: t('title_skills'), profile: t('title_profile'), shop: t('title_shop'), wardrobe: t('title_wardrobe'), forge: t('title_forge'), cooking: t('title_cooking'), elder: npcNameById('elder'), merchant: npcNameById('merchant'), ranger: npcNameById('ranger'), guide: npcNameById('guide'), account: t('title_account'), danger: t('danger_zone_title'), bot: Game.botTarget ? Game.botTarget.name : '', achievements: t('title_achievements') };
     $('#panel-title').textContent = titles[this.open];
     $('#panel-body').innerHTML = this['v_' + this.open]();
     if (draft) {
@@ -165,7 +245,7 @@ const UI = {
       }
       c.globalAlpha = 1;
       if (p.cos.pet) { c.save(); c.translate(-48, 2); drawPet(c, p.cos.pet, t, 1, false); c.restore(); }
-      drawCharacter(c, { gear: Game.state.gear, cosmetics: p.cos, t, moving: !!p.cos.trail, walk: t * 9 });
+      drawCharacter(c, { gear: Game.state.gear, cosmetics: p.cos, t, moving: !!p.cos.trail, walk: t * 9, tool: Game.lastTool });
       c.restore();
     }
   },
@@ -174,10 +254,18 @@ const UI = {
     const inv = Object.entries(Game.state.inv);
     if (!inv.length) return `<p class="empty">${t('bag_empty')}</p>`;
     return '<div class="list">' + inv.map(([id, n]) => {
-      const it = ITEMS[id], info = it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
-      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">${t('equip_btn')}</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">${t('use_btn')}</button>` : '';
+      const it = ITEMS[id], info = it.atk ? t('stat_atk', { n: it.atk }) : it.def ? t('stat_def', { n: it.def }) : it.speed ? t('stat_speed', { n: Math.round(it.speed * 100) }) : it.hunger !== undefined ? t('stat_hunger', { n: it.hunger }) + (it.heal ? ' · ' + t('stat_heal', { n: it.heal }) : '') : it.heal ? t('stat_heal', { n: it.heal }) : t('stat_res');
+      const btn = it.type === 'equip' ? `<button data-a="equip" data-id="${id}">${t('equip_btn')}</button>` : it.type === 'use' ? `<button data-a="use" data-id="${id}">${it.hunger !== undefined ? t('eat_btn') : t('use_btn')}</button>` : '';
       return `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}<small>${info}</small></div>${btn}</div>`;
     }).join('') + '</div>';
+  },
+  v_achievements() {
+    const done = Game.state.achievements || [];
+    return `<p class="note">${t('achievement_progress', { n: done.length, total: ACHIEVEMENTS.length })}</p>
+      <div class="list">${ACHIEVEMENTS.map(a => {
+        const has = done.includes(a.id);
+        return `<div class="row ${has ? 'done' : 'locked'}"><div><b>${achievementName(a.id)}</b><small>${achievementDesc(a.id)}</small></div><span>${has ? t('achievement_unlocked') + ' · ' + t('achievement_reward', { n: a.gems }) : t('achievement_reward', { n: a.gems })}</span></div>`;
+      }).join('')}</div>`;
   },
   v_skills() {
     return '<div class="list">' + Object.entries(SKILLS).map(([k, s]) => {
@@ -190,15 +278,22 @@ const UI = {
     }).join('') + '</div>';
   },
   v_profile() {
-    const S = Game.state, slots = { weapon: t('slot_weapon'), body: t('slot_body'), head: t('slot_head') };
+    const S = Game.state, slots = { weapon: t('slot_weapon'), body: t('slot_body'), head: t('slot_head'), axe: t('slot_axe'), pick: t('slot_pick'), rod: t('slot_rod') };
+    const pd = Game.packDmg();
     return `<div class="stage">${this.look(S.cosmetics, 280, 230)}</div>
-      <div class="stats"><span>${t('stat_hp')} <b>${Game.maxHp()}</b></span><span>${t('stat_atk_label')} <b>${Game.atk()}</b></span><span>${t('stat_def_label')} <b>${Game.def()}</b></span></div>
+      <div class="stats"><span>${t('stat_hp')} <b>${Game.maxHp()}</b></span><span>${t('stat_atk_label')} <b>${Game.atk()}</b></span><span>${t('stat_def_label')} <b>${Game.def()}</b></span>${pd.pct ? `<span>${t('stat_pack_dmg', { pct: pd.pct, pack: packName(pd.packId) })}</span>` : ''}</div>
       <h3>${t('equip_title')}</h3><div class="list">${Object.entries(slots).map(([k, n]) => S.gear[k]
         ? `<div class="row">${this.icon(S.gear[k])}<div><b>${itemName(S.gear[k])}</b><small>${n}</small></div><button class="ghost" data-a="unequip" data-id="${k}">${t('remove_btn')}</button></div>`
         : `<div class="row"><span class="ico off"></span><div><b>${t('empty_slot')}</b><small>${n}</small></div></div>`).join('')}</div>
       <h3>${t('appearance_title')}</h3><div class="list">${Object.entries(COSMETIC_SLOTS).map(([k, n]) => {
         const id = S.cosmetics[k];
         return `<div class="row"><div><b>${id ? cosmeticName(id) : t('none_word')}</b><small>${slotName(k)}</small></div>${id ? `<button class="ghost" data-a="unwear" data-id="${k}">${t('remove_btn')}</button>` : ''}</div>`;
+      }).join('')}</div>
+      <h3>${t('collection_title')}</h3><div class="list">${RARE_DROPS.map(r => {
+        const owned = S.rareDrops.includes(r.item);
+        const c = COSMETICS[r.item];
+        const dot = c ? `<span class="ico" style="--c:${(c.look && c.look.body) || '#b36bff'}">◆</span>` : this.icon(r.item);
+        return `<div class="row">${dot}<div><b>${rareDropName(r.item)}</b><small>${t('collection_from', { boss: mobName(r.boss) })} · ${owned ? t('collection_owned') : t('collection_missing')}</small></div></div>`;
       }).join('')}</div>
       <button class="wide" data-a="open" data-id="wardrobe">${t('open_wardrobe')}</button>
       <button class="wide danger" data-a="reset">${this.confirmId === 'reset' ? t('reset_confirm') : t('reset_game')}</button>`;
@@ -252,7 +347,7 @@ const UI = {
       return `<div class="pack">${this.look(cos, 280, 175)}<b>${packName(p.id)}</b><small>${p.items.map(id => cosmeticName(id)).join(' · ')}</small>
         ${owned ? `<span class="owned">${t('owned_pack')}</span>` : this.buyBtn(p.id, Shop.packPrice(p))}</div>`;
     }).join('')}</div>`;
-    return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab).map(([id, c]) => this.card(id, c)).join('')}</div>`;
+    return h + this.tabs() + `<div class="grid">${Object.entries(COSMETICS).filter(([, c]) => c.slot === this.tab && !c.dropOnly).map(([id, c]) => this.card(id, c)).join('')}</div>`;
   },
   card(id, c) {
     const on = Game.state.cosmetics[c.slot] === id;
@@ -273,9 +368,30 @@ const UI = {
         <button data-a="craft" data-id="${r.out}" ${ok ? '' : 'disabled'}>${t('forge_btn')}</button></div>`;
     }).join('')}</div>`;
   },
+  v_cooking() {
+    const lv = Game.level('cooking'), inv = Game.state.inv;
+    const fail = Math.round(Game.cookFailChance() * 100);
+    const rows = COOK_RECIPES.map(r => {
+      const n = inv[r.in] || 0;
+      return `<div class="row">${this.icon(r.out)}<div><b>${itemName(r.out)}</b><small>${itemName(r.in)} ${n}/1 · +${r.xp} XP</small></div>
+        <button data-a="cook" data-id="${r.out}" ${n ? '' : 'disabled'}>${t('cook_btn')}</button></div>`;
+    }).join('');
+    return `<p class="note">${t('cook_level', { n: lv })}${fail ? ' · ' + t('cook_fail', { n: fail }) : ''}</p><div class="list">${rows}</div>`;
+  },
   v_merchant() {
     const inv = Object.entries(Game.state.inv);
+    const smith = Game.level('smith');
+    // Une rangée d'équipement à vendre : verrouillée (Forge niveau requis)
+    // tant que le niveau de Forge du joueur est sous celui de la recette.
+    const gearRow = id => {
+      const req = Game.reqLvl(id), locked = smith < req;
+      return `<div class="row ${locked ? 'locked' : ''}">${this.icon(id)}<div><b>${itemName(id)}</b><small>${locked ? t('forge_level_req', { n: req }) : this.itemInfo(id)}</small></div><button data-a="buytool" data-id="${id}" ${locked ? 'disabled' : ''}>${t('merchant_buy', { n: ITEMS[id].sell * 2 })}</button></div>`;
+    };
+    const tools = ['axe1', 'axe2', 'axe3', 'axe4', 'axe5', 'pick1', 'pick2', 'pick3', 'pick4', 'pick5'];
+    const gear = ['sword1', 'sword2', 'sword3', 'sword4', 'sword5', 'helm1', 'helm2', 'helm3', 'helm4', 'helm5', 'armor1', 'armor2', 'armor3', 'armor4', 'armor5'];
     return `<div class="list"><div class="row">${this.icon('potion')}<div><b>${itemName('potion')}</b><small>${t('stat_heal', { n: ITEMS.potion.heal })}</small></div><button data-a="potion">${t('merchant_buy_potion')}</button></div></div>
+      <h3>${t('merchant_tools')}</h3><div class="list">${tools.map(gearRow).join('')}</div>
+      <h3>${t('merchant_gear')}</h3><div class="list">${gear.map(gearRow).join('')}</div>
       <h3>${t('sell_title')}</h3>${inv.length ? `<div class="list">${inv.map(([id, n]) => `<div class="row">${this.icon(id)}<div><b>${itemName(id)}</b> ×${n}</div><button class="ghost" data-a="sell" data-id="${id}">${t('sell_one', { n: ITEMS[id].sell })}</button></div>`).join('')}</div>` : `<p class="empty">${t('merchant_empty')}</p>`}`;
   },
   v_elder() {

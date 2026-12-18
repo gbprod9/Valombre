@@ -1,11 +1,10 @@
-// HUD Stardew : portrait du joueur, PV, XP, or/gemmes et hotbar d'outils.
+// HUD Stardew : portrait du joueur, PV, faim, XP, or/gemmes et hotbar d'outils.
 // Autonome : injecte ses propres éléments DOM dans #app, sans toucher à
 // ui.js ni à main.js. Il écoute Bus ('change') et lit Game.state ; un
-// rafraîchissement périodique couvre aussi la régénération des PV, qui
-// n'émet pas d'événement. Aucune mécanique inventée : le jeu n'a pas de
-// ressource secondaire, donc le HUD n'affiche que PV et XP ; la hotbar ne
-// montre que l'équipement réel et les consommables possédés, et cliquer
-// une potion appelle Game.use().
+// rafraîchissement périodique couvre aussi la régénération des PV et la
+// baisse de la faim, qui n'émettent pas d'événement. La hotbar ne montre
+// que l'équipement réel et les consommables possédés, et cliquer une
+// potion appelle Game.use().
 // Icônes en pixel art dessinées sur canvas (grilles 12x12, aucune image).
 const HUD = {
   root: null, hotbar: null, els: {}, portraitKey: '',
@@ -79,9 +78,12 @@ const HUD = {
       '<div class="hud-col">' +
         `<div class="hud-name"><b id="hud-name">${t('hud_name')}</b><span id="hud-lvl"></span></div>` +
         '<div class="hud-bar hud-hp"><i id="hud-hp-fill"></i><span id="hud-hp-txt"></span></div>' +
+        '<div class="hud-bar hud-hunger"><i id="hud-hunger-fill"></i><span id="hud-hunger-txt"></span></div>' +
+        '<div id="hud-statuses" class="hud-statuses"></div>' +
         '<div class="hud-bar hud-xp"><i id="hud-xp-fill"></i><span id="hud-xp-txt"></span></div>' +
         '<div class="hud-money"><span><i class="coin"></i><b id="hud-gold"></b></span><span><i class="gem"></i><b id="hud-gems"></b></span></div>' +
-      '</div>';
+      '</div>' +
+      `<button id="hud-mute" type="button" aria-label="${t('sound_on')}">${t('sound_on')}</button>`;
     app.appendChild(this.root);
     this.hotbar = document.createElement('div');
     this.hotbar.id = 'hotbar';
@@ -91,9 +93,23 @@ const HUD = {
       name: document.getElementById('hud-name'),
       lvl: document.getElementById('hud-lvl'),
       hpFill: document.getElementById('hud-hp-fill'), hpTxt: document.getElementById('hud-hp-txt'),
+      hungerFill: document.getElementById('hud-hunger-fill'), hungerTxt: document.getElementById('hud-hunger-txt'),
+      statuses: document.getElementById('hud-statuses'),
       xpFill: document.getElementById('hud-xp-fill'), xpTxt: document.getElementById('hud-xp-txt'),
       gold: document.getElementById('hud-gold'), gems: document.getElementById('hud-gems'),
+      mute: document.getElementById('hud-mute'),
     };
+    // Bouton Muet / Son : bascule la preference, la persiste dans la
+    // sauvegarde (Game.state.muted) et l'applique a AudioSys.
+    // #hud-star a pointer-events:none : le bouton se re-active en CSS.
+    if (this.els.mute) this.els.mute.addEventListener('click', e => {
+      e.stopPropagation();
+      if (typeof Game === 'undefined' || !Game.state) return;
+      Game.state.muted = !Game.state.muted;
+      try { if (typeof AudioSys !== 'undefined' && AudioSys.setMuted) AudioSys.setMuted(Game.state.muted); } catch (err) {}
+      Game.persist();
+      this.refresh();
+    });
     this.buildHotbar();
     this._lang = I18N.lang; // langue des libellés de la hotbar ; refresh() reconstruit si elle change
     if (typeof Bus !== 'undefined') Bus.on('change', () => this.refresh());
@@ -166,7 +182,7 @@ const HUD = {
   },
   refreshPortrait() {
     const s = Game.state;
-    const key = JSON.stringify([s.gear, s.cosmetics]);
+    const key = JSON.stringify([s.gear, s.cosmetics, Game.lastTool]);
     if (key === this.portraitKey) return;
     this.portraitKey = key;
     const cv = this.els.portrait;
@@ -176,7 +192,7 @@ const HUD = {
     c.imageSmoothingEnabled = false;
     c.save();
     c.translate(32, 58); c.scale(.62, .62);
-    drawCharacter(c, { gear: s.gear, cosmetics: s.cosmetics, t: 0, dir: 1 });
+    drawCharacter(c, { gear: s.gear, cosmetics: s.cosmetics, t: 0, dir: 1, tool: Game.lastTool });
     c.restore();
   },
   refresh() {
@@ -188,6 +204,12 @@ const HUD = {
     const mh = Game.maxHp(), hp = Math.max(0, s.hp);
     this.els.hpFill.style.width = Math.max(0, hp / mh * 100) + '%';
     this.els.hpTxt.textContent = `${Math.ceil(hp)} / ${mh}`;
+    const hg = Math.max(0, Math.min(100, s.hunger ?? 100));
+    this.els.hungerFill.style.width = hg + '%';
+    this.els.hungerTxt.textContent = `${t('hunger_label')} ${Math.ceil(hg)} / 100`;
+    // Statuts actifs : pastille de couleur + nom + secondes restantes.
+    const st = (typeof Game !== 'undefined' && Game.statuses) || [];
+    if (this.els.statuses) this.els.statuses.innerHTML = st.map(x => `<span class="hud-status"><i style="background:${x.color}"></i>${t('status_' + x.type)} ${Math.ceil(Math.max(0, x.left))}s</span>`).join('');
     this.els.name.textContent = t('hud_name');
     this.els.lvl.textContent = t('hud_combat_lvl', { n: Game.level('combat') });
     // Barre XP : la compétence la plus proche de son prochain niveau.
@@ -208,6 +230,13 @@ const HUD = {
     }
     this.els.gold.textContent = fmtNum(s.gold);
     this.els.gems.textContent = fmtNum(s.gems);
+    // Libellé Muet / Son : suit la sauvegarde et la langue courante.
+    if (this.els.mute) {
+      const label = t(s.muted ? 'sound_off' : 'sound_on');
+      this.els.mute.textContent = label;
+      this.els.mute.title = label;
+      this.els.mute.classList.toggle('off', !!s.muted);
+    }
     this.refreshHotbar();
   },
 };
